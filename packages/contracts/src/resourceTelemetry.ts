@@ -110,6 +110,26 @@ export const HostDiskSnapshot = Schema.Struct({
 });
 export type HostDiskSnapshot = typeof HostDiskSnapshot.Type;
 
+export const HostGpuSnapshot = Schema.Struct({
+  /** Stable identifier within the host snapshot, such as `nvidia:0`, `drm:card1`, `darwin:0`, or `win:0`. */
+  id: NonBlankString,
+  /** Human-readable GPU model name, such as `NVIDIA GeForce RTX 4090` or `Apple M3 Max`. */
+  name: TrimmedNonEmptyString,
+  /** Compute utilization fraction in [0, 1], or null when unavailable. */
+  utilization: Schema.NullOr(Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 }))),
+  /** Dedicated GPU memory currently in use, in bytes; absent or null for shared-memory GPUs or when unreadable. */
+  memoryUsedBytes: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
+  /** Total dedicated GPU memory, in bytes; absent or null for shared-memory GPUs or when unreadable. */
+  memoryTotalBytes: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
+  /** Core temperature in degrees Celsius, when readable. */
+  temperatureC: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  /** Current board power draw in watts, when readable. */
+  powerWatts: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  /** Configured power limit in watts, when readable. */
+  powerLimitWatts: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+});
+export type HostGpuSnapshot = typeof HostGpuSnapshot.Type;
+
 export const HostResourcesSnapshot = Schema.Struct({
   sampledAt: NonNegativeInt,
   cpuUtilization: Schema.NullOr(Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 }))),
@@ -121,6 +141,8 @@ export const HostResourcesSnapshot = Schema.Struct({
   diskTotalBytes: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
   /** Mounted local storage volumes on the host; absent from older servers or when unreadable. */
   disks: Schema.optionalKey(Schema.Array(HostDiskSnapshot)),
+  /** GPUs detected on the host; absent from older servers or when unreadable. */
+  gpus: Schema.optionalKey(Schema.Array(HostGpuSnapshot)),
 });
 export type HostResourcesSnapshot = typeof HostResourcesSnapshot.Type;
 

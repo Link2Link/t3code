@@ -14,8 +14,12 @@ import { environmentHostPressureAtom, environmentPresentations } from "../../sta
 import { serverEnvironment } from "../../state/server";
 import { HiddenThreadContext } from "./backgroundThread";
 import {
+  type HostGpuEntry,
+  type HostGpuSummary,
   type HostStorageSummary,
+  type HostVramSummary,
   percentOf,
+  summarizeHostGpus,
   summarizeHostStorage,
 } from "./ThreadDetailsMachineLoad.logic";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -144,7 +148,164 @@ function DiskTooltip({
   );
 }
 
-/** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
+function formatGpuPower(
+  entry: Pick<HostGpuEntry, "powerWatts" | "powerLimitWatts">,
+  includeLimit: boolean,
+): string | null {
+  if (entry.powerWatts === null) return null;
+  if (includeLimit && entry.powerLimitWatts !== null) {
+    return `${entry.powerWatts} W / ${entry.powerLimitWatts} W`;
+  }
+  return `${entry.powerWatts} W`;
+}
+
+function formatGpuMetrics(
+  entry: Pick<
+    HostGpuEntry,
+    "utilizationPercent" | "temperatureC" | "powerWatts" | "powerLimitWatts"
+  >,
+  options: { readonly includeUtilization: boolean; readonly includePowerLimit: boolean },
+): string | null {
+  const parts: Array<string> = [];
+  if (options.includeUtilization && entry.utilizationPercent !== null) {
+    parts.push(`${entry.utilizationPercent}%`);
+  }
+  if (entry.temperatureC !== null) {
+    parts.push(`${entry.temperatureC}°C`);
+  }
+  const power = formatGpuPower(entry, options.includePowerLimit);
+  if (power !== null) {
+    parts.push(power);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+function GpuTooltip({ gpu }: { readonly gpu: HostGpuSummary }) {
+  const gt = useGT();
+  if (gpu.gpus.length === 1) {
+    const entry = gpu.gpus[0]!;
+    const metrics = formatGpuMetrics(entry, { includeUtilization: true, includePowerLimit: true });
+    return (
+      <>
+        <span className="text-foreground">{entry.name}</span>
+        {metrics !== null ? (
+          <span className="text-muted-foreground tabular-nums">{metrics}</span>
+        ) : null}
+        {entry.memoryTotalBytes !== null &&
+        entry.memoryUsedBytes !== null &&
+        entry.memoryUsedPercent !== null ? (
+          <span className="text-muted-foreground tabular-nums">
+            {gt`${{ used: formatBytes(entry.memoryUsedBytes) }} / ${{ total: formatBytes(entry.memoryTotalBytes) }} VRAM (${{ percent: entry.memoryUsedPercent }}%)`}
+          </span>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-foreground">
+          {gt`${plural(
+            { count: gpu.gpus.length },
+            {
+              one: part`${{ count: gpu.gpus.length }} GPU`,
+              other: part`${{ count: gpu.gpus.length }} GPUs`,
+            },
+          )}`}
+        </span>
+        {gpu.vram !== null ? (
+          <span className="text-muted-foreground tabular-nums">
+            {gt`${{ used: formatBytes(gpu.vram.usedBytes) }} / ${{ total: formatBytes(gpu.vram.totalBytes) }} VRAM (${{ percent: gpu.vram.usedPercent }}%)`}
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2.5 gap-y-0.5 border-t border-border/60 pt-1.5 tabular-nums">
+        {gpu.gpus.map((entry) => {
+          const extra = formatGpuMetrics(entry, {
+            includeUtilization: false,
+            includePowerLimit: false,
+          });
+          return (
+            <div key={entry.id} className="col-span-3 grid grid-cols-subgrid items-baseline">
+              <span className="flex min-w-0 items-baseline gap-1.5">
+                {gpu.hasDuplicateNames ? (
+                  <span className="shrink-0 text-3xs text-muted-foreground">
+                    {`#${entry.index}`}
+                  </span>
+                ) : null}
+                <span className="truncate text-foreground">{entry.compactName}</span>
+              </span>
+              <span className="whitespace-nowrap text-end text-foreground/80">
+                {entry.utilizationPercent === null ? "-" : `${entry.utilizationPercent}%`}
+              </span>
+              <span className="whitespace-nowrap text-end text-muted-foreground">
+                {extra ?? ""}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function VramTooltip({ vram }: { readonly vram: HostVramSummary }) {
+  const gt = useGT();
+  const free = formatBytes(vram.freeBytes);
+  const used = formatBytes(vram.usedBytes);
+  const total = formatBytes(vram.totalBytes);
+  if (vram.gpus.length === 1) {
+    const entry = vram.gpus[0]!;
+    return (
+      <>
+        <span className="text-foreground">{gt`${{ free }} free of ${{ total }}`}</span>
+        <span className="text-muted-foreground">
+          {gt`${{ percent: vram.usedPercent }}% used · ${{ name: entry.name }}`}
+        </span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-foreground">
+          {gt`${{ free }} free across ${plural(
+            { count: vram.gpus.length },
+            {
+              one: part`${{ count: vram.gpus.length }} GPU`,
+              other: part`${{ count: vram.gpus.length }} GPUs`,
+            },
+          )}`}
+        </span>
+        <span className="text-muted-foreground">
+          {gt`${{ used }} / ${{ total }} used (${{ percent: vram.usedPercent }}%)`}
+        </span>
+      </div>
+      <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-2.5 gap-y-0.5 border-t border-border/60 pt-1.5 tabular-nums">
+        {vram.gpus.map((entry) => (
+          <div key={entry.id} className="col-span-3 grid grid-cols-subgrid items-baseline">
+            <span className="flex min-w-0 items-baseline gap-1.5">
+              {vram.hasDuplicateNames ? (
+                <span className="shrink-0 text-3xs text-muted-foreground">{`#${entry.index}`}</span>
+              ) : null}
+              <span className="truncate text-foreground">{entry.compactName}</span>
+            </span>
+            <span className="whitespace-nowrap text-end text-foreground/80">
+              {`${formatBytes(entry.memoryUsedBytes)} / ${formatBytes(entry.memoryTotalBytes)}`}
+            </span>
+            <span className="whitespace-nowrap text-end text-muted-foreground">
+              {`${entry.memoryUsedPercent}%`}
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** CPU, memory, disk and GPU on the machine the thread runs on, colored by whether work there stalls. */
 export function ThreadDetailsMachineLoad({
   environmentId,
 }: {
@@ -179,6 +340,7 @@ export function ThreadDetailsMachineLoad({
   const snapshot = sample;
   const usedMemory = snapshot.totalMemoryBytes - snapshot.availableMemoryBytes;
   const storage = summarizeHostStorage(snapshot);
+  const gpu = summarizeHostGpus(snapshot);
   // CPU and storage stalls both slow work down, so the CPU row carries the worse of the two.
   const cpuTone =
     pressure === undefined
@@ -247,6 +409,27 @@ export function ThreadDetailsMachineLoad({
                 pressureFreeBytes={pressure?.diskFreeBytes}
               />
             }
+          />
+        ) : null}
+        {gpu !== null ? (
+          <UsageRow
+            label={gt({ context: "machine load row label" })`GPU`}
+            fill={gpu.utilizationPercent}
+            tone={null}
+            muted
+            value={gpu.utilizationPercent === null ? gt`Unavailable` : `${gpu.utilizationPercent}%`}
+            tooltip={<GpuTooltip gpu={gpu} />}
+          />
+        ) : null}
+        {gpu?.vram != null ? (
+          <UsageRow
+            label={gt({ context: "machine load row label" })`VRAM`}
+            fill={gpu.vram.usedPercent}
+            tone={null}
+            muted
+            value={`${formatBytes(gpu.vram.usedBytes)} / ${formatBytes(gpu.vram.totalBytes)}`}
+            ariaValue={gt`${{ used: formatBytes(gpu.vram.usedBytes) }} of ${{ total: formatBytes(gpu.vram.totalBytes) }} used, ${{ free: formatBytes(gpu.vram.freeBytes) }} free`}
+            tooltip={<VramTooltip vram={gpu.vram} />}
           />
         ) : null}
       </div>

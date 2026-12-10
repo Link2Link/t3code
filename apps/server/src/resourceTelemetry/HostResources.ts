@@ -28,6 +28,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Config from "../config.ts";
+import { makeHostGpuSampler } from "./HostGpu.ts";
 import * as NativeTelemetryClient from "./NativeTelemetryClient.ts";
 
 export class HostResources extends Context.Service<
@@ -615,6 +616,7 @@ const make = Effect.fn("makeHostResources")(function* () {
   const agentScope = yield* AgentScope.AgentScope;
   const nativeTelemetry = yield* NativeTelemetryClient.NativeTelemetryClient;
   const config = yield* Config.ServerConfig;
+  const hostGpu = yield* makeHostGpuSampler();
   const levels = yield* Ref.make(CALM);
   const severeSince = yield* Ref.make<HostPressureSevereSince>({});
   const lastSampledAt = yield* Ref.make<number | null>(null);
@@ -1098,6 +1100,7 @@ const make = Effect.fn("makeHostResources")(function* () {
   const sample = Effect.fn("HostResources.sample")(function* () {
     const cgroup = yield* serverCgroup;
     const previousCpu = yield* readServerCpu(cgroup);
+    const preparedGpu = yield* hostGpu.prepare();
     yield* Effect.sleep("200 millis");
     const cpu = yield* readServerCpu(cgroup);
     const elapsedMicros = (cpu.at - previousCpu.at) * 1000;
@@ -1164,7 +1167,9 @@ const make = Effect.fn("makeHostResources")(function* () {
         memoryMax - (memoryCurrent - reclaimable),
       );
     }
-    const { disk, disks } = yield* sampleDisks;
+    const [{ disk, disks }, gpus] = yield* Effect.all([sampleDisks, hostGpu.sample(preparedGpu)], {
+      concurrency: 2,
+    });
     return {
       sampledAt: DateTime.toEpochMillis(yield* DateTime.now),
       cpuUtilization,
@@ -1174,6 +1179,7 @@ const make = Effect.fn("makeHostResources")(function* () {
       diskFreeBytes: disk?.free ?? null,
       diskTotalBytes: disk?.total ?? null,
       ...(disks.length > 0 ? { disks } : {}),
+      ...(gpus.length > 0 ? { gpus } : {}),
     };
   });
 
