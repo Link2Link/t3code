@@ -1,0 +1,126 @@
+name: Fork release
+
+# Personal fork only: builds the linux-x64 CLI archive from the dispatched ref and
+# publishes it as a GitHub Release, which `t3 update` installs from (see
+# CLI_RELEASE_REPOSITORY in packages/shared/src/cliRelease.ts). Mirrors the Linux
+# x64 CLI path of release.yml + release-desktop.yml without signing, npm, web, or
+# desktop packaging.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release linux-x64
+    if: github.repository == 'Link2Link/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Builds outside pingdotgg/t3code report "dev" telemetry, as upstream's release does.
+      T3CODE_TELEMETRY_CHANNEL: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      # <upstream base>-link.<date>.<run>: reads as Stable (not -nightly/-preview), sorts
+      # after every earlier fork build, and is never committed, so upstream's version
+      # bumps merge cleanly.
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(node -p "require('./apps/server/package.json').version")"
+          if [[ ! "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::apps/server/package.json version '$base' is not a plain X.Y.Z." >&2
+            exit 1
+          fi
+          version="${base}-link.$(TZ=Asia/Shanghai date +%Y%m%d).${GITHUB_RUN_NUMBER}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing \`$version\` from \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # Upstream preview builds take these public ids from .env.example; the build itself
+      # reads only .env and .env.local.
+      - name: Load public T3 Connect config
+        shell: bash
+        run: grep -E '^T3CODE_(CLERK_PUBLISHABLE_KEY|CLERK_JWT_TEMPLATE|CLERK_CLI_OAUTH_CLIENT_ID|RELAY_URL)=' .env.example >> "$GITHUB_ENV"
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/scripts...
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: x86_64-unknown-linux-gnu
+
+      # The Linux archive ships libatomic.so.1 and points t3's RUNPATH at it.
+      - name: Install patchelf
+        shell: bash
+        run: command -v patchelf || { sudo apt-get update && sudo apt-get install -y patchelf; }
+
+      - name: Align package versions to release version
+        run: node scripts/update-release-package-versions.ts "${{ steps.meta.outputs.version }}"
+
+      - name: Build server and web client
+        run: vp run --filter t3 build
+
+      - name: Apply web client branding
+        run: node scripts/apply-web-brand-assets.ts production apps/server/dist/client
+
+      - name: Build CLI single-executable
+        run: node apps/server/scripts/cli.ts build-exe --verbose
+
+      - name: Build resource monitor
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-unknown-linux-gnu
+          dir="$RUNNER_TEMP/cli-resource-monitor/linux-x64"
+          mkdir -p "$dir"
+          cp native/resource-monitor/target/x86_64-unknown-linux-gnu/release/t3-resource-monitor "$dir/"
+
+      - name: Build CLI archive
+        run: |
+          node scripts/build-cli-archive.ts \
+            --platform linux \
+            --arch x64 \
+            --version "${{ steps.meta.outputs.version }}" \
+            --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor" \
+            --output-dir release-cli
+
+      - name: Smoke-test CLI archive
+        run: node scripts/smoke-cli-archive.ts --archive release-cli/*.tar.gz --expect-version "${{ steps.meta.outputs.version }}"
+
+      # `t3 update` verifies the archive against SHA256SUMS from the same release.
+      # Notes stay static: generated notes would list upstream PRs and mention their authors.
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd release-cli
+          sha256sum t3-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "v$VERSION" t3-*.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes "Personal build of \`$GITHUB_SHA\` (linux-x64). Install with \`t3 update\`." \
+            --latest
