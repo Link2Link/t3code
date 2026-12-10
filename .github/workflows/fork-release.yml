@@ -1,27 +1,36 @@
 name: Fork release
 
-# Personal fork only: builds the linux-x64 CLI archive from the dispatched ref and
-# publishes it as a GitHub Release, which `t3 update` installs from (see
-# CLI_RELEASE_REPOSITORY in packages/shared/src/cliRelease.ts). Mirrors the Linux
-# x64 CLI path of release.yml + release-desktop.yml without signing, npm, web, or
-# desktop packaging.
+# Personal fork only: builds the linux-x64 CLI archive and the Linux x64 / Windows x64
+# desktop apps from the dispatched ref and publishes them as one GitHub Release.
+# `t3 update` installs the CLI from it (CLI_RELEASE_REPOSITORY in
+# packages/shared/src/cliRelease.ts); installed desktop apps update from it because
+# electron-builder points app-update.yml at GITHUB_REPOSITORY. Packaging reuses upstream's
+# release-desktop.yml, unsigned, without npm, hosted web, macOS, or arm64.
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  # release-desktop.yml reads this run's artifacts so Windows can wait for the Linux CLI.
+  actions: read
+  contents: read
 
 concurrency:
   group: fork-release
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Release linux-x64
+  build_bundle:
+    name: Build JS bundle
     if: github.repository == 'Link2Link/t3code'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      clerk_publishable_key: ${{ steps.connect.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ steps.connect.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ steps.connect.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ steps.connect.outputs.relay_url }}
     env:
       # Builds outside pingdotgg/t3code report "dev" telemetry, as upstream's release does.
       T3CODE_TELEMETRY_CHANNEL: dev
@@ -52,75 +61,155 @@ jobs:
           echo "Releasing \`$version\` from \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
 
       # Upstream preview builds take these public ids from .env.example; the build itself
-      # reads only .env and .env.local.
+      # reads only .env and .env.local. The desktop jobs take them as inputs.
       - name: Load public T3 Connect config
+        id: connect
         shell: bash
-        run: grep -E '^T3CODE_(CLERK_PUBLISHABLE_KEY|CLERK_JWT_TEMPLATE|CLERK_CLI_OAUTH_CLIENT_ID|RELAY_URL)=' .env.example >> "$GITHUB_ENV"
+        run: |
+          set -euo pipefail
+          for key in CLERK_PUBLISHABLE_KEY CLERK_JWT_TEMPLATE CLERK_CLI_OAUTH_CLIENT_ID RELAY_URL; do
+            value="$(sed -n "s/^T3CODE_${key}=//p" .env.example)"
+            if [[ -z "$value" ]]; then
+              echo "::error::.env.example has no T3CODE_${key}." >&2
+              exit 1
+            fi
+            echo "T3CODE_${key}=$value" >> "$GITHUB_ENV"
+            echo "${key,,}=$value" >> "$GITHUB_OUTPUT"
+          done
 
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/scripts...
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with:
-          toolchain: stable
-          targets: x86_64-unknown-linux-gnu
-
-      # The Linux archive ships libatomic.so.1 and points t3's RUNPATH at it.
-      - name: Install patchelf
-        shell: bash
-        run: command -v patchelf || { sudo apt-get update && sudo apt-get install -y patchelf; }
+          install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
 
       - name: Align package versions to release version
         run: node scripts/update-release-package-versions.ts "${{ steps.meta.outputs.version }}"
 
-      - name: Build server and web client
-        run: vp run --filter t3 build
+      # Server, web client, and Electron main, as release.yml's build_bundle.
+      - name: Build JS bundle
+        run: vp run build:desktop:bundle
 
-      - name: Apply web client branding
-        run: node scripts/apply-web-brand-assets.ts production apps/server/dist/client
+      # Upload only the expected hidden file, without opting all build outputs into hidden uploads.
+      - name: Stage web asset manifest
+        shell: bash
+        run: |
+          manifest=apps/server/dist/client/.vite/manifest.json
+          if [[ -f "$manifest" ]]; then
+            cp "$manifest" apps/server/dist/client/vite-manifest.release.json
+          fi
 
-      - name: Build CLI single-executable
-        run: node apps/server/scripts/cli.ts build-exe --verbose
+      - name: Upload JS bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: js-bundle
+          path: |
+            apps/server/dist
+            apps/desktop/dist-electron
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Build resource monitor
+  # Also builds and smoke-tests the linux-x64 CLI archive that `t3 update` installs and the
+  # Windows app embeds as its WSL runtime.
+  desktop_linux_x64:
+    name: Desktop Linux x64
+    needs: build_bundle
+    uses: ./.github/workflows/release-desktop.yml
+    with:
+      version: ${{ needs.build_bundle.outputs.version }}
+      ref: ${{ github.sha }}
+      release_channel: stable
+      relay_client_tracing: false
+      clerk_publishable_key: ${{ needs.build_bundle.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.build_bundle.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.build_bundle.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ needs.build_bundle.outputs.relay_url }}
+      label: Linux x64
+      runner: ubuntu-24.04
+      platform: linux
+      target: AppImage
+      arch: x64
+      rust_target: x86_64-unknown-linux-gnu
+      resource_key: linux-x64
+      cli_archive: true
+      launch_check: true
+
+  # Builds on Linux like upstream; the packaged natives are checked on Windows.
+  desktop_win_x64:
+    name: Desktop Windows x64
+    needs: build_bundle
+    uses: ./.github/workflows/release-desktop.yml
+    with:
+      version: ${{ needs.build_bundle.outputs.version }}
+      ref: ${{ github.sha }}
+      release_channel: stable
+      relay_client_tracing: false
+      clerk_publishable_key: ${{ needs.build_bundle.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.build_bundle.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.build_bundle.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ needs.build_bundle.outputs.relay_url }}
+      label: Windows x64
+      runner: ubuntu-24.04
+      verify_runner: windows-2025
+      platform: win
+      target: nsis
+      arch: x64
+      rust_target: x86_64-pc-windows-msvc
+      resource_key: win32-x64
+      cli_archive: false
+
+  release:
+    name: Publish GitHub Release
+    needs: [build_bundle, desktop_linux_x64, desktop_win_x64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download desktop artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Download CLI archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cli-linux-x64
+          path: release-assets
+
+      # release-desktop.yml suffixes the Windows feed per arch for upstream's x64/arm64 merge.
+      # With x64 alone the feed is used as is. `t3 update` verifies the archive against
+      # SHA256SUMS. builder-debug.yml is electron-builder's config dump, not a feed.
+      - name: Prepare release assets
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-unknown-linux-gnu
-          dir="$RUNNER_TEMP/cli-resource-monitor/linux-x64"
-          mkdir -p "$dir"
-          cp native/resource-monitor/target/x86_64-unknown-linux-gnu/release/t3-resource-monitor "$dir/"
+          cd release-assets
+          rm -f builder-debug.yml
+          mv latest-win-x64.yml latest.yml
+          for required in latest.yml latest-linux.yml T3-Code-*.AppImage T3-Code-*.deb T3-Code-*.exe t3-*-linux-x64.tar.gz; do
+            compgen -G "$required" > /dev/null || { echo "::error::Missing release asset $required." >&2; exit 1; }
+          done
+          sha256sum t3-*.tar.gz > SHA256SUMS
+          ls -la
 
-      - name: Build CLI archive
-        run: |
-          node scripts/build-cli-archive.ts \
-            --platform linux \
-            --arch x64 \
-            --version "${{ steps.meta.outputs.version }}" \
-            --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor" \
-            --output-dir release-cli
-
-      - name: Smoke-test CLI archive
-        run: node scripts/smoke-cli-archive.ts --archive release-cli/*.tar.gz --expect-version "${{ steps.meta.outputs.version }}"
-
-      # `t3 update` verifies the archive against SHA256SUMS from the same release.
       # Notes stay static: generated notes would list upstream PRs and mention their authors.
+      # The release must be Latest: desktop updaters follow /releases/latest.
       - name: Publish release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.meta.outputs.version }}
+          VERSION: ${{ needs.build_bundle.outputs.version }}
         run: |
           set -euo pipefail
-          cd release-cli
-          sha256sum t3-*.tar.gz > SHA256SUMS
-          cat SHA256SUMS
-          gh release create "v$VERSION" t3-*.tar.gz SHA256SUMS \
+          notes="Personal build of \`$GITHUB_SHA\`.
+
+          - Server CLI (linux-x64): install or update with \`t3 update\`.
+          - Desktop: Linux x64 (AppImage, deb) and Windows x64 (unsigned installer). Installed apps update from this repository."
+          gh release create "v$VERSION" release-assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
-            --notes "Personal build of \`$GITHUB_SHA\` (linux-x64). Install with \`t3 update\`." \
+            --notes "$notes" \
             --latest

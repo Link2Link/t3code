@@ -19,6 +19,7 @@
 ## 同步与发版
 
 - 同步上游：`git sync-upstream`，然后 `vp i && vp run check:changed`。
-- 发版：`./scripts/fork-release.sh`（兼容性检查 → 推送 `personal` → 禁用上游 workflow → 触发 [fork-release.yml](.github/workflows/fork-release.yml)），完成后本机 `t3 update`。
+- 发版：`./scripts/fork-release.sh`（兼容性检查 → 推送 `personal` → 禁用上游 workflow → 触发 [fork-release.yml](.github/workflows/fork-release.yml)）。同一个 Release 里有 linux-x64 的 `t3` CLI 和桌面端（Linux x64 AppImage/deb、Windows x64 安装包，均未签名）。完成后本机 `t3 update`，桌面端在应用内检查更新。
+- 桌面端的更新源在构建时由 `GITHUB_REPOSITORY` 写进安装包。从上游安装包换过来时，先从本 fork 的 Releases 手动装一次，之后才会从这里更新。
 - [cliRelease.ts](packages/shared/src/cliRelease.ts) 的 `CLI_RELEASE_REPOSITORY` 指向本 fork，`t3 update` 和服务端自更新都从这里的 Releases 取包，不要改回上游。
-- 上游 workflow 在本 fork 上全部禁用，只保留 `fork-release.yml`。
+- 上游 workflow 在本 fork 上全部禁用，只保留 `fork-release.yml` 和它调用的 `release-desktop.yml`。

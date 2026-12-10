@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Personal fork: push `personal`, keep upstream workflows off, and start fork-release.yml.
 # Upstream workflows register as active when they first reach this fork (release.yml would
-# fire on the v*-link.* tags), so every run disables any that are active.
+# fire on the v*-link.* tags), so every run disables any that are active. fork-release.yml
+# calls release-desktop.yml, which only has a workflow_call trigger, so that one stays on.
 set -euo pipefail
 
 repo="Link2Link/t3code"
@@ -20,10 +21,16 @@ fi
 git push origin personal
 
 gh workflow list -R "$repo" --all --json id,path,state \
-  -q '.[] | select(.state == "active" and (.path | endswith("/fork-release.yml") | not)) | "\(.id) \(.path)"' |
-  while read -r id path; do
-    gh workflow disable "$id" -R "$repo"
-    echo "Disabled $path"
+  -q '.[] | (.path | endswith("/fork-release.yml") or endswith("/release-desktop.yml")) as $kept
+    | select((.state == "active") != $kept) | "\(.id) \($kept) \(.path)"' |
+  while read -r id kept path; do
+    if [[ "$kept" == "true" ]]; then
+      gh workflow enable "$id" -R "$repo"
+      echo "Enabled $path"
+    else
+      gh workflow disable "$id" -R "$repo"
+      echo "Disabled $path"
+    fi
   done
 
 gh workflow run fork-release.yml -R "$repo" --ref personal
