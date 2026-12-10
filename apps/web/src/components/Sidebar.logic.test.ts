@@ -925,7 +925,29 @@ describe("resolveSidebarRouteReveal", () => {
         delegatedUnderParent: new Set(),
         findThread,
       }),
-    ).toEqual({ pendingKey: hiddenKey, widensScope: true });
+    ).toEqual({
+      pendingKey: hiddenKey,
+      widensScope: true,
+      widensEnvironmentScope: false,
+      revealedEnvironmentId: null,
+    });
+    expect(
+      resolveSidebarRouteReveal({
+        reveal: { observedKey: "environment-other:other", pendingKey: null },
+        routeKey: hiddenKey,
+        routeKeyInPlace: false,
+        isSearching: false,
+        scopedEnvironmentId: EnvironmentId.make("environment-other"),
+        scopedProjectKeys: null,
+        delegatedUnderParent: new Set(),
+        findThread,
+      }),
+    ).toEqual({
+      pendingKey: hiddenKey,
+      widensScope: false,
+      widensEnvironmentScope: true,
+      revealedEnvironmentId: hidden.environmentId,
+    });
   });
 });
 
