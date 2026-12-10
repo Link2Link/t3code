@@ -5,6 +5,8 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import {
   CloudSpeechError,
+  DoubaoSpeechError,
+  QwenSpeechError,
   SPEECH_STREAM_PATH,
   SPEECH_SYNTHESIS_AUDIO_PATH,
   SpeechSynthesisError,
@@ -12,7 +14,10 @@ import {
 import type {
   CloudSpeechModelId,
   CloudSpeechProvider,
+  DoubaoSpeechResourceId,
   EnvironmentSpeechModelDownload,
+  QwenSpeechRegion,
+  QwenSpeechWorkspaceId,
   SettingsSecretValue,
   SpeechAcceleration,
   SpeechModelUnloadTimeout,
@@ -32,6 +37,8 @@ import { VoiceTranscriptionError } from "./transcription.ts";
 
 const INFERENCE_OR_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
 const isCloudSpeechError = Schema.is(CloudSpeechError);
+const isDoubaoSpeechError = Schema.is(DoubaoSpeechError);
+const isQwenSpeechError = Schema.is(QwenSpeechError);
 const isSpeechSynthesisError = Schema.is(SpeechSynthesisError);
 type EnvironmentApiClient<G extends "voice" | "auth"> = Effect.Success<
   ReturnType<typeof makeEnvironmentHttpApiGroupClient<G>>
@@ -212,7 +219,10 @@ export const transcribeCloudPcm = (
   );
 };
 
-export const getEnvironmentSpeechStreamUrl = (prepared: PreparedConnection) => {
+export const getEnvironmentSpeechStreamUrl = (
+  prepared: PreparedConnection,
+  provider?: "doubao" | "qwen",
+) => {
   let endpoint = prepared.httpBaseUrl;
   return request({
     group: "auth",
@@ -228,10 +238,165 @@ export const getEnvironmentSpeechStreamUrl = (prepared: PreparedConnection) => {
       const url = new URL(SPEECH_STREAM_PATH, endpoint);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       url.searchParams.set("wsTicket", Redacted.value(ticket));
+      if (provider) url.searchParams.set("provider", provider);
       return url.toString();
     }),
   );
 };
+
+export const getDoubaoSpeechConfig = (prepared: PreparedConnection) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "GET",
+    path: (urls) => urls.doubaoConfig(),
+    run: ({ client, headers }) => client.doubaoConfig({ headers }),
+  });
+
+export const requireDoubaoSpeechKey = (prepared: PreparedConnection) =>
+  getDoubaoSpeechConfig(prepared).pipe(
+    Effect.flatMap((config) =>
+      config.configured
+        ? Effect.void
+        : Effect.fail(
+            new VoiceTranscriptionError({
+              code: "unavailable",
+              message: new DoubaoSpeechError({ reason: "missing-key" }).message,
+            }),
+          ),
+    ),
+  );
+
+export const setDoubaoSpeechConfig = (
+  prepared: PreparedConnection,
+  update: {
+    readonly key?: SettingsSecretValue | null;
+    readonly resourceId?: DoubaoSpeechResourceId;
+  },
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.setDoubaoConfig(),
+    run: ({ client, headers }) =>
+      client.setDoubaoConfig({
+        headers,
+        payload: {
+          ...(update.key !== undefined
+            ? { key: typeof update.key === "string" ? Redacted.make(update.key) : update.key }
+            : {}),
+          ...(update.resourceId !== undefined ? { resourceId: update.resourceId } : {}),
+        },
+      }),
+  });
+
+export const transcribeDoubaoPcm = (
+  prepared: PreparedConnection,
+  pcm: Uint8Array,
+  options: SpeechTranscriptionOptions,
+  canSend: () => boolean,
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    canSend,
+    timeoutMs: 130_000,
+    path: (urls) => urls.transcribeDoubao(),
+    run: ({ client, headers }) =>
+      client.transcribeDoubao({
+        headers,
+        payload: encodeSpeechPcmRequest(pcm, options),
+      }),
+  }).pipe(
+    Effect.mapError((error) =>
+      error._tag === "RemoteEnvironmentAuthFetchError" && isDoubaoSpeechError(error.cause)
+        ? new VoiceTranscriptionError({
+            code: "transcription-failed",
+            message: error.cause.message,
+          })
+        : error,
+    ),
+  );
+
+export const getQwenSpeechConfig = (prepared: PreparedConnection) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "GET",
+    path: (urls) => urls.qwenConfig(),
+    run: ({ client, headers }) => client.qwenConfig({ headers }),
+  });
+
+export const requireQwenSpeechKey = (prepared: PreparedConnection) =>
+  getQwenSpeechConfig(prepared).pipe(
+    Effect.flatMap((config) =>
+      config.configured
+        ? Effect.void
+        : Effect.fail(
+            new VoiceTranscriptionError({
+              code: "unavailable",
+              message: new QwenSpeechError({ reason: "missing-key" }).message,
+            }),
+          ),
+    ),
+  );
+
+export const setQwenSpeechConfig = (
+  prepared: PreparedConnection,
+  update: {
+    readonly key?: SettingsSecretValue | null;
+    readonly region?: QwenSpeechRegion;
+    readonly workspaceId?: QwenSpeechWorkspaceId | null;
+  },
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.setQwenConfig(),
+    run: ({ client, headers }) =>
+      client.setQwenConfig({
+        headers,
+        payload: {
+          ...(update.key !== undefined
+            ? { key: typeof update.key === "string" ? Redacted.make(update.key) : update.key }
+            : {}),
+          ...(update.region !== undefined ? { region: update.region } : {}),
+          ...(update.workspaceId !== undefined ? { workspaceId: update.workspaceId } : {}),
+        },
+      }),
+  });
+
+export const transcribeQwenPcm = (
+  prepared: PreparedConnection,
+  pcm: Uint8Array,
+  options: SpeechTranscriptionOptions,
+  canSend: () => boolean,
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    canSend,
+    timeoutMs: 130_000,
+    path: (urls) => urls.transcribeQwen(),
+    run: ({ client, headers }) =>
+      client.transcribeQwen({
+        headers,
+        payload: encodeSpeechPcmRequest(pcm, options),
+      }),
+  }).pipe(
+    Effect.mapError((error) =>
+      error._tag === "RemoteEnvironmentAuthFetchError" && isQwenSpeechError(error.cause)
+        ? new VoiceTranscriptionError({
+            code: "transcription-failed",
+            message: error.cause.message,
+          })
+        : error,
+    ),
+  );
 
 export const getEnvironmentSpeechModels = (
   prepared: PreparedConnection,

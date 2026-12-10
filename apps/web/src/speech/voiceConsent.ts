@@ -1,4 +1,11 @@
-import { VoiceTranscriptionDestination } from "@t3tools/contracts";
+import {
+  CLOUD_SPEECH_LABELS,
+  DOUBAO_SPEECH_LABEL,
+  EnvironmentId,
+  QWEN_SPEECH_LABEL,
+  VoiceTranscriptionDestination,
+  type CloudSpeechProvider,
+} from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import { randomUUID } from "../lib/utils";
@@ -13,10 +20,26 @@ import {
 // Separate keys: a stale window saving ordinary preferences must not restore either grant.
 const AUDIO_KEY = "t3code:voice-audio-grant:v1";
 const CLEANUP_KEY = "t3code:voice-cleanup-grant:v1";
-// "device" is Apple Speech in the macOS desktop app. Audio stays on this device, so it stays out of the shared contract.
+export type WebCloudSpeechProvider = CloudSpeechProvider | "doubao" | "qwen";
+
+export const WEB_CLOUD_SPEECH_LABELS: Record<WebCloudSpeechProvider, string> = {
+  ...CLOUD_SPEECH_LABELS,
+  doubao: DOUBAO_SPEECH_LABEL,
+  qwen: QWEN_SPEECH_LABEL,
+};
+
+// "device" (Apple Speech) and fork cloud providers stay web-local so shared contracts stay compatible with upstream mobile.
 const AudioDestination = Schema.Union([
   VoiceTranscriptionDestination,
   Schema.Struct({ kind: Schema.Literal("device") }),
+  Schema.Struct({
+    kind: Schema.Literal("cloud-doubao"),
+    environmentId: EnvironmentId,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("cloud-qwen"),
+    environmentId: EnvironmentId,
+  }),
 ]);
 export type AudioDestination = typeof AudioDestination.Type;
 const Grant = Schema.Struct({ id: Schema.String, destination: AudioDestination });
@@ -73,7 +96,7 @@ export function chooseAudioDestination(destination: AudioDestination | null) {
 }
 
 export function pendingCloudAudioChoice(
-  destination: Extract<VoiceTranscriptionDestination, { kind: "cloud" }>,
+  destination: Extract<AudioDestination, { kind: "cloud" | "cloud-doubao" | "cloud-qwen" }>,
 ) {
   const choice = readChoice();
   const pending = { id: randomUUID(), destination };

@@ -17,7 +17,6 @@ import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import {
   AuthFilesystemReadScope,
   AuthSettingsWriteScope,
-  CLOUD_SPEECH_LABELS,
   CloudSpeechProvider,
   DEFAULT_OPENROUTER_TRANSCRIPTION_MODEL,
   DEFAULT_SPEECH_POST_PROCESSING_PROMPT,
@@ -77,6 +76,8 @@ import {
   chooseAudioDestination,
   chooseTranscriptCleanup,
   useCleanupGrant,
+  WEB_CLOUD_SPEECH_LABELS,
+  type WebCloudSpeechProvider,
 } from "../../speech/voiceConsent";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
@@ -117,6 +118,8 @@ import { toastManager } from "../ui/toast";
 import { MicrophoneOrderList } from "./MicrophoneOrderList";
 import { MicrophoneTest } from "./MicrophoneTest";
 import { CloudVoiceConfiguration, OpenRouterDictationModel } from "./CloudVoiceConfiguration";
+import { DoubaoVoiceConfiguration } from "./DoubaoVoiceConfiguration";
+import { QwenVoiceConfiguration } from "./QwenVoiceConfiguration";
 import { ModelBenchmarks, orderSpeechLanguages } from "./SpeechModelComparison";
 import { languageLabel, SpeechLanguageSelect } from "./SpeechLanguageSelect";
 import { filterSpeechModels, type SpeechModelSort } from "./speechModelBrowser";
@@ -138,6 +141,11 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 const OFF = "off";
 const UNSET = "unset";
 const DEVICE = "device";
+const CLOUD_SPEECH_PROVIDERS: ReadonlyArray<WebCloudSpeechProvider> = [
+  ...CloudSpeechProvider.literals,
+  "doubao",
+  "qwen",
+];
 const formatSize = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 const SHORTCUT_MODES: Record<VoiceShortcutMode, { label: string | Msg; hint: string }> = {
   auto: {
@@ -1255,6 +1263,114 @@ function TranscriptionTest(props: {
   );
 }
 
+function CloudStreamingTranscriptionTest(props: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId | null;
+  readonly projectName: string | null;
+  readonly provider: "doubao" | "qwen";
+}) {
+  const setting = useSearchableSetting();
+  const gt = useGT();
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const draft = transcript ?? "";
+  const [showTranscript, setShowTranscript] = useState(false);
+  const draftRef = useRef(draft);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed draft to the asynchronous transcription controller
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  const speech = useEnvironmentSpeechInput({
+    environmentId: props.environmentId,
+    projectId: props.projectId,
+    projectName: props.projectName,
+    ownerKey: JSON.stringify(["cloud-test", props.provider, props.environmentId, props.projectId]),
+    cleanup: false,
+    readDraft: () => ({
+      text: draftRef.current,
+      selection: { start: draftRef.current.length, end: draftRef.current.length },
+    }),
+    commitDraft: (text) => setTranscript(text),
+  });
+  return (
+    <SettingsRow
+      {...setting("transcription-test")}
+      title={gt`Test live dictation`}
+      description={gt`Speak a sentence to verify real-time preview with ${{ provider: WEB_CLOUD_SPEECH_LABELS[props.provider] }}.`}
+      control={
+        <div className="flex items-center gap-1">
+          <ComposerSpeechRecordingPill
+            state={speech.state}
+            progress={null}
+            level={speech.level}
+            onStart={() => void speech.start()}
+            onStop={() => void speech.stop()}
+            onCancel={() => speech.cancel()}
+            onSkipPostProcessing={() => speech.skipPostProcessing()}
+          />
+          {speech.available ? (
+            speech.state.phase === "idle" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setShowTranscript(true);
+                  void speech.start();
+                }}
+              >
+                <MicIcon />
+                <T>Test dictation</T>
+              </Button>
+            ) : null
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {gt`Waiting for the environment to connect`}
+            </span>
+          )}
+        </div>
+      }
+    >
+      {showTranscript ? (
+        <div className="mt-3 flex items-start gap-3 rounded-lg border border-border/60 bg-muted/30 py-1 ps-3 pe-1">
+          <div className="min-w-0 flex-1 py-1.5">
+            {speech.preview || transcript !== null ? null : (
+              <p className="text-xs text-muted-foreground">
+                <T>Say a sentence. Cleanup is skipped, so you see exactly what the model heard.</T>
+              </p>
+            )}
+            {speech.preview || transcript !== null ? (
+              <p
+                role="status"
+                aria-label={gt`Test transcript`}
+                className="select-text whitespace-pre-wrap break-words text-sm leading-relaxed"
+              >
+                {speech.preview ? (
+                  <>
+                    {speech.preview.committed}
+                    <span className="text-muted-foreground">{speech.preview.tentative}</span>
+                  </>
+                ) : (
+                  transcript || gt`No speech recognized. Try again.`
+                )}
+              </p>
+            ) : null}
+          </div>
+          <Button
+            size="icon-sm"
+            variant="ghost-muted"
+            aria-label={gt`Close dictation test`}
+            onClick={() => {
+              speech.cancel();
+              setShowTranscript(false);
+            }}
+          >
+            <XIcon />
+          </Button>
+        </div>
+      ) : null}
+    </SettingsRow>
+  );
+}
+
 export function VoiceSettingsPanel() {
   const messages = useMessages();
   const setting = useSearchableSetting();
@@ -1275,7 +1391,7 @@ export function VoiceSettingsPanel() {
     : gt`Apple Speech (unavailable)`;
   const canManageKey = useEnvironmentScope(destination.environmentId, AuthSettingsWriteScope);
   const [pendingCloud, setPendingCloud] = useState<{
-    provider: CloudSpeechProvider;
+    provider: WebCloudSpeechProvider;
     environmentId: EnvironmentId;
   } | null>(null);
   const { environments } = useEnvironments();
@@ -1325,7 +1441,7 @@ export function VoiceSettingsPanel() {
     )
     .map((environment) => ({
       environment,
-      choices: CloudSpeechProvider.literals.map((provider) => ({
+      choices: CLOUD_SPEECH_PROVIDERS.map((provider) => ({
         environment,
         provider,
         value: JSON.stringify(["cloud", environment.environmentId, provider]),
@@ -1353,6 +1469,10 @@ export function VoiceSettingsPanel() {
     chosenEnvironment?.serverConfig != null &&
     chosenEnvironment.serverConfig.environment.capabilities.voiceTranscription !== true;
   const model = prepared && modelStatus?.supported ? modelStatus : null;
+  const streamingCloudProvider =
+    destination.cloudProvider === "doubao" || destination.cloudProvider === "qwen"
+      ? destination.cloudProvider
+      : null;
 
   return (
     <SettingsPageContainer
@@ -1363,12 +1483,17 @@ export function VoiceSettingsPanel() {
             : "voice-transcription-destination",
         "speech-models": prepared ? undefined : "voice-transcription-destination",
         "speech-hardware": prepared && model ? undefined : "voice-transcription-destination",
-        "speech-streaming": prepared && model ? undefined : "voice-transcription-destination",
-        "transcription-test": !prepared
-          ? "voice-transcription-destination"
-          : !model || model.state === "missing-model"
-            ? "speech-models"
-            : undefined,
+        "speech-streaming":
+          (prepared && model) || streamingCloudProvider
+            ? undefined
+            : "voice-transcription-destination",
+        "transcription-test": streamingCloudProvider
+          ? undefined
+          : !prepared
+            ? "voice-transcription-destination"
+            : !model || model.state === "missing-model"
+              ? "speech-models"
+              : undefined,
         "speech-post-processing-model":
           cleanupEnabled && settingsScope ? undefined : "speech-post-processing",
         "speech-correction-word": cleanupEnabled ? undefined : "speech-post-processing",
@@ -1497,7 +1622,7 @@ export function VoiceSettingsPanel() {
                         {destination.device
                           ? appleSpeechLabel
                           : destination.cloudProvider
-                            ? CLOUD_SPEECH_LABELS[destination.cloudProvider]
+                            ? WEB_CLOUD_SPEECH_LABELS[destination.cloudProvider]
                             : destination.environmentId
                               ? (chosenEnvironment?.label ?? gt`Chosen environment (unavailable)`)
                               : destination.offerFirstRunSetup
@@ -1559,11 +1684,11 @@ export function VoiceSettingsPanel() {
                         <SelectItem
                           key={value}
                           value={value}
-                          aria-label={`${CLOUD_SPEECH_LABELS[provider]} via ${environment.label}`}
+                          aria-label={`${WEB_CLOUD_SPEECH_LABELS[provider]} via ${environment.label}`}
                         >
                           <span className="flex items-center gap-2">
                             <CloudSpeechLogo provider={provider} />
-                            {CLOUD_SPEECH_LABELS[provider]}
+                            {WEB_CLOUD_SPEECH_LABELS[provider]}
                           </span>
                         </SelectItem>
                       ))}
@@ -1604,17 +1729,69 @@ export function VoiceSettingsPanel() {
             </div>
           }
         />
-        {pendingCloud && cloudEnvironment && (
-          <CloudVoiceConfiguration
-            key={JSON.stringify(pendingCloud)}
-            provider={pendingCloud.provider}
-            environment={cloudEnvironment}
-            active={
-              destination.environmentId === pendingCloud.environmentId &&
-              destination.cloudProvider === pendingCloud.provider
-            }
-            close={() => setPendingCloud(null)}
-          />
+        {pendingCloud &&
+          cloudEnvironment &&
+          (pendingCloud.provider === "doubao" ? (
+            <DoubaoVoiceConfiguration
+              key={JSON.stringify(pendingCloud)}
+              environment={cloudEnvironment}
+              active={
+                destination.environmentId === pendingCloud.environmentId &&
+                destination.cloudProvider === "doubao"
+              }
+              close={() => setPendingCloud(null)}
+            />
+          ) : pendingCloud.provider === "qwen" ? (
+            <QwenVoiceConfiguration
+              key={JSON.stringify(pendingCloud)}
+              environment={cloudEnvironment}
+              active={
+                destination.environmentId === pendingCloud.environmentId &&
+                destination.cloudProvider === "qwen"
+              }
+              close={() => setPendingCloud(null)}
+            />
+          ) : (
+            <CloudVoiceConfiguration
+              key={JSON.stringify(pendingCloud)}
+              provider={pendingCloud.provider}
+              environment={cloudEnvironment}
+              active={
+                destination.environmentId === pendingCloud.environmentId &&
+                destination.cloudProvider === pendingCloud.provider
+              }
+              close={() => setPendingCloud(null)}
+            />
+          ))}
+        {streamingCloudProvider && destination.environmentId && (
+          <>
+            <SettingsRow
+              {...setting("speech-streaming")}
+              title={gt`Streaming transcription`}
+              description={
+                streamingCloudProvider === "doubao"
+                  ? gt`Show live preview while speaking with two-pass accuracy. Turn off for post-recording multilingual transcription.`
+                  : gt`Show live preview while speaking with Qwen streaming ASR. Turn off to transcribe after stopping.`
+              }
+              control={
+                <Switch
+                  aria-label={gt`Streaming transcription`}
+                  checked={settings.speechStreaming}
+                  onCheckedChange={(checked) =>
+                    void updateClientSettings({ speechStreaming: checked })
+                  }
+                />
+              }
+            />
+            <CloudStreamingTranscriptionTest
+              provider={streamingCloudProvider}
+              environmentId={
+                project?.environmentId ?? target?.environmentId ?? destination.environmentId
+              }
+              projectId={project?.id ?? null}
+              projectName={project?.title ?? null}
+            />
+          </>
         )}
         {destination.cloudProvider === "openrouter" && destination.environmentId && (
           <SettingsRow
@@ -1693,12 +1870,21 @@ export function VoiceSettingsPanel() {
               ? gt`Apple Speech handles silence itself.`
               : destination.cloudProvider === "openai"
                 ? gt`OpenAI handles silence itself.`
-                : gt`Skip silence and background noise before transcribing.`
+                : destination.cloudProvider === "doubao"
+                  ? gt`Doubao Seed-ASR handles silence itself.`
+                  : destination.cloudProvider === "qwen"
+                    ? gt`Qwen Audio ASR handles silence itself.`
+                    : gt`Skip silence and background noise before transcribing.`
           }
           control={
             <Switch
               aria-label={gt`Silence filtering`}
-              disabled={destination.device || destination.cloudProvider === "openai"}
+              disabled={
+                destination.device ||
+                destination.cloudProvider === "openai" ||
+                destination.cloudProvider === "doubao" ||
+                destination.cloudProvider === "qwen"
+              }
               checked={settings.speechSilenceFiltering}
               onCheckedChange={(checked) =>
                 void updateClientSettings({ speechSilenceFiltering: checked })

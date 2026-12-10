@@ -71,6 +71,9 @@ import {
   SpeechLanguage,
   SpeechModelUnloadTimeout,
   SpeechPostProcessingPromptSettings,
+  DoubaoSpeechResourceId,
+  QwenSpeechRegion,
+  QwenSpeechWorkspaceId,
 } from "./speech.ts";
 import {
   DisabledSkills,
@@ -1445,6 +1448,8 @@ export const CloudSpeechCredentials = Schema.Struct({
   xai: CloudSpeechCredential,
   openrouter: CloudSpeechCredential,
   elevenlabs: CloudSpeechCredential,
+  doubao: Schema.optionalKey(SettingsSecretValue),
+  qwen: Schema.optionalKey(SettingsSecretValue),
 });
 
 export const ServerSettings = Schema.Struct({
@@ -1722,6 +1727,9 @@ export const ServerSettings = Schema.Struct({
   mcpServers: McpServers.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  doubaoSpeechResourceId: Schema.optionalKey(DoubaoSpeechResourceId),
+  qwenSpeechRegion: Schema.optionalKey(QwenSpeechRegion),
+  qwenSpeechWorkspaceId: Schema.optionalKey(Schema.NullOr(QwenSpeechWorkspaceId)),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2225,6 +2233,8 @@ export const ServerSettingsPatch = Schema.Struct({
       xai: Schema.optionalKey(SettingsSecretValue),
       openrouter: Schema.optionalKey(SettingsSecretValue),
       elevenlabs: Schema.optionalKey(SettingsSecretValue),
+      doubao: Schema.optionalKey(SettingsSecretValue),
+      qwen: Schema.optionalKey(SettingsSecretValue),
     }),
   ),
   speechModelId: Schema.optionalKey(Schema.String),
@@ -2365,6 +2375,9 @@ export const ServerSettingsPatch = Schema.Struct({
    */
   mcpServers: Schema.optionalKey(Schema.Record(McpServerName, Schema.NullOr(McpServerConfig))),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  doubaoSpeechResourceId: Schema.optionalKey(DoubaoSpeechResourceId),
+  qwenSpeechRegion: Schema.optionalKey(QwenSpeechRegion),
+  qwenSpeechWorkspaceId: Schema.optionalKey(Schema.NullOr(QwenSpeechWorkspaceId)),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

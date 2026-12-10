@@ -1,7 +1,9 @@
 import {
   CLOUD_SPEECH_LABELS,
   CloudSpeechProvider,
+  DOUBAO_SPEECH_LABEL,
   EasDeviceHostConfig,
+  QWEN_SPEECH_LABEL,
   isSecretReference,
   secretReferencesInSettings,
   type ServerSettings,
@@ -124,5 +126,23 @@ export function secretProviderUses(
           ]
         : [];
     }),
+    ...(isSecretReference(settings.cloudSpeechCredentials.doubao) &&
+    settings.cloudSpeechCredentials.doubao.provider === providerId
+      ? [
+          {
+            id: "voice:doubao",
+            label: resolve(msg`Voice · ${{ provider: DOUBAO_SPEECH_LABEL }}`),
+          },
+        ]
+      : []),
+    ...(isSecretReference(settings.cloudSpeechCredentials.qwen) &&
+    settings.cloudSpeechCredentials.qwen.provider === providerId
+      ? [
+          {
+            id: "voice:qwen",
+            label: resolve(msg`Voice · ${{ provider: QWEN_SPEECH_LABEL }}`),
+          },
+        ]
+      : []),
   ];
 }

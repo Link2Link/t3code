@@ -4,7 +4,12 @@ import {
   SPEECH_STREAM_MAX_CHUNK_BYTES,
   SpeechStreamCommand,
   SPEECH_MAX_OPTIONS_BYTES,
+  type DoubaoSpeechError,
+  type QwenSpeechError,
+  type ServerSettingsError,
   type SpeechStreamEvent,
+  type SpeechStreamText,
+  type SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -15,6 +20,8 @@ import * as Scope from "effect/Scope";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as DoubaoSpeech from "./DoubaoSpeech.ts";
+import * as QwenSpeech from "./QwenSpeech.ts";
 import * as SpeechService from "./SpeechService.ts";
 
 // A recording client streams audio continuously; behind a proxy a vanished
@@ -23,15 +30,37 @@ const SPEECH_SOCKET_IDLE_TIMEOUT = "15 seconds";
 
 const decodeCommand = Schema.decodeUnknownEffect(Schema.fromJsonString(SpeechStreamCommand));
 
+type SpeechStreamError =
+  | SpeechService.SpeechError
+  | DoubaoSpeechError
+  | QwenSpeechError
+  | ServerSettingsError;
+
+export type SpeechStreamHandle = {
+  readonly feed: (
+    pcm: Uint8Array,
+  ) => Effect.Effect<
+    { readonly revision: number; readonly text: SpeechStreamText | null },
+    SpeechStreamError
+  >;
+  readonly finish: Effect.Effect<string, SpeechStreamError>;
+};
+
+export type SpeechStreamProvider = {
+  readonly startStream: (
+    options: SpeechTranscriptionOptions,
+  ) => Effect.Effect<SpeechStreamHandle, SpeechStreamError, Scope.Scope>;
+};
+
 /** One socket owns one stream. Audio is processed and acknowledged in arrival order. */
 export const runSpeechSocket = Effect.fn("speech.runSocket")(function* (
   socket: Socket.Socket,
-  speech: Pick<SpeechService.SpeechService["Service"], "startStream">,
+  speech: SpeechStreamProvider,
 ) {
   const scope = yield* Scope.Scope;
   const writer = yield* socket.writer;
   const send = (event: SpeechStreamEvent) => writer.write(JSON.stringify(event));
-  let stream: SpeechService.SpeechStream | undefined;
+  let stream: SpeechStreamHandle | undefined;
   let ended = false;
   const fail = Effect.fn("speech.failSocket")(function* (message: string) {
     if (ended) return;
@@ -67,7 +96,13 @@ export const runSpeechSocket = Effect.fn("speech.runSocket")(function* (
     }).pipe(
       Effect.catch((cause) =>
         Effect.logError("live transcription operation failed", { cause }).pipe(
-          Effect.andThen(fail("Live transcription failed. Please try recording again.")),
+          Effect.andThen(
+            fail(
+              DoubaoSpeech.isDoubaoSpeechError(cause) || QwenSpeech.isQwenSpeechError(cause)
+                ? cause.message
+                : "Live transcription failed. Please try recording again.",
+            ),
+          ),
         ),
       ),
     );
@@ -118,6 +153,8 @@ export const speechStreamRouteLayer = Layer.unwrap(
   Effect.gen(function* () {
     const auth = yield* EnvironmentAuth.EnvironmentAuth;
     const speech = yield* SpeechService.SpeechService;
+    const doubao = yield* DoubaoSpeech.DoubaoSpeech;
+    const qwen = yield* QwenSpeech.QwenSpeech;
     return HttpRouter.add(
       "GET",
       SPEECH_STREAM_PATH,
@@ -129,8 +166,13 @@ export const speechStreamRouteLayer = Layer.unwrap(
         if (session._tag === "Failure") return HttpServerResponse.empty({ status: 401 });
         if (!session.success.scopes.includes(AuthOrchestrationOperateScope))
           return HttpServerResponse.empty({ status: 403 });
+        const provider = new URL(request.url, "http://localhost").searchParams.get("provider");
+        if (provider !== null && provider !== "doubao" && provider !== "qwen") {
+          return HttpServerResponse.empty({ status: 400 });
+        }
         const socket = yield* request.upgrade;
-        yield* runSpeechSocket(socket, speech).pipe(Effect.scoped);
+        const streamProvider = provider === "doubao" ? doubao : provider === "qwen" ? qwen : speech;
+        yield* runSpeechSocket(socket, streamProvider).pipe(Effect.scoped);
         return HttpServerResponse.empty();
       }),
     );

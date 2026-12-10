@@ -3,6 +3,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import { NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { SecretReference } from "./secretReference.ts";
 
 export const CloudSpeechApiKey = TrimmedNonEmptyString.check(
   Schema.isMaxLength(4096),
@@ -426,3 +427,120 @@ export const SpeechStreamEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("error"), message: Schema.String }),
 ]);
 export type SpeechStreamEvent = typeof SpeechStreamEvent.Type;
+
+export const DOUBAO_SPEECH_LABEL = "Doubao Seed-ASR 2.0";
+export const DOUBAO_SPEECH_PROVIDER_NAME = "Volcengine";
+export const DOUBAO_SPEECH_DEFAULT_RESOURCE_ID = "volc.seedasr.sauc.duration";
+export const DoubaoSpeechResourceId = Schema.Literals([
+  "volc.seedasr.sauc.duration",
+  "volc.seedasr.sauc.concurrent",
+]);
+export type DoubaoSpeechResourceId = typeof DoubaoSpeechResourceId.Type;
+
+export const DoubaoSpeechConfig = Schema.Struct({
+  configured: Schema.Boolean,
+  resourceId: DoubaoSpeechResourceId,
+});
+export type DoubaoSpeechConfig = typeof DoubaoSpeechConfig.Type;
+
+export const DoubaoSpeechConfigUpdate = Schema.Struct({
+  key: Schema.optionalKey(
+    Schema.NullOr(Schema.Union([Schema.RedactedFromValue(CloudSpeechApiKey), SecretReference])),
+  ),
+  resourceId: Schema.optionalKey(DoubaoSpeechResourceId),
+});
+export type DoubaoSpeechConfigUpdate = typeof DoubaoSpeechConfigUpdate.Type;
+
+export class DoubaoSpeechError extends Schema.TaggedError<DoubaoSpeechError>()(
+  "DoubaoSpeechError",
+  {
+    cause: SpeechErrorCause,
+    reason: Schema.Literals([
+      "missing-key",
+      "key-changed",
+      "unreadable-key",
+      "rejected-key",
+      "rate-limit",
+      "unavailable",
+    ]),
+  },
+  { httpApiStatus: 422 },
+) {
+  override get message() {
+    switch (this.reason) {
+      case "missing-key":
+        return "Add your Doubao Seed-ASR API key in Settings → Voice.";
+      case "key-changed":
+        return "The Doubao Seed-ASR key changed before your recording was sent. Try again.";
+      case "unreadable-key":
+        return "Couldn’t read the Doubao Seed-ASR API key. Unlock the vault on the selected environment or update the key in Settings → Voice. No audio was sent to Volcengine.";
+      case "rejected-key":
+        return "Volcengine rejected this API key or resource ID. Check its permissions and billing in Settings → Voice.";
+      case "rate-limit":
+        return "Volcengine reached a usage limit. Check the account's quota or try again later.";
+      case "unavailable":
+        return "Doubao Seed-ASR couldn’t transcribe this recording. Try again later.";
+    }
+  }
+}
+
+export const QWEN_SPEECH_LABEL = "Qwen Audio 3.1 ASR";
+export const QWEN_SPEECH_PROVIDER_NAME = "Alibaba Cloud";
+export const QWEN_SPEECH_DEFAULT_REGION = "cn-beijing";
+export const QwenSpeechRegion = Schema.Literals(["cn-beijing", "ap-southeast-1"]);
+export type QwenSpeechRegion = typeof QwenSpeechRegion.Type;
+
+export const QwenSpeechWorkspaceId = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(128),
+  Schema.isPattern(/^[a-z\d][a-z\d-]*$/i),
+);
+export type QwenSpeechWorkspaceId = typeof QwenSpeechWorkspaceId.Type;
+
+export const QwenSpeechConfig = Schema.Struct({
+  configured: Schema.Boolean,
+  region: QwenSpeechRegion,
+  workspaceId: Schema.NullOr(QwenSpeechWorkspaceId),
+});
+export type QwenSpeechConfig = typeof QwenSpeechConfig.Type;
+
+export const QwenSpeechConfigUpdate = Schema.Struct({
+  key: Schema.optionalKey(
+    Schema.NullOr(Schema.Union([Schema.RedactedFromValue(CloudSpeechApiKey), SecretReference])),
+  ),
+  region: Schema.optionalKey(QwenSpeechRegion),
+  workspaceId: Schema.optionalKey(Schema.NullOr(QwenSpeechWorkspaceId)),
+});
+export type QwenSpeechConfigUpdate = typeof QwenSpeechConfigUpdate.Type;
+
+export class QwenSpeechError extends Schema.TaggedError<QwenSpeechError>()(
+  "QwenSpeechError",
+  {
+    cause: SpeechErrorCause,
+    reason: Schema.Literals([
+      "missing-key",
+      "key-changed",
+      "unreadable-key",
+      "rejected-key",
+      "rate-limit",
+      "unavailable",
+    ]),
+  },
+  { httpApiStatus: 422 },
+) {
+  override get message() {
+    switch (this.reason) {
+      case "missing-key":
+        return "Add your Qwen ASR (DashScope) API key in Settings → Voice.";
+      case "key-changed":
+        return "The Qwen ASR key changed before your recording was sent. Try again.";
+      case "unreadable-key":
+        return "Couldn’t read the Qwen ASR API key. Unlock the vault on the selected environment or update the key in Settings → Voice. No audio was sent to Alibaba Cloud.";
+      case "rejected-key":
+        return "Alibaba Cloud rejected this API key or region. Check its permissions and billing in Settings → Voice.";
+      case "rate-limit":
+        return "Alibaba Cloud reached a usage limit. Check the account's quota or try again later.";
+      case "unavailable":
+        return "Qwen Audio ASR couldn’t transcribe this recording. Try again later.";
+    }
+  }
+}

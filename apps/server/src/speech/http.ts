@@ -32,6 +32,8 @@ import {
 } from "../auth/http.ts";
 import * as SpeechPostProcessing from "./postProcessing.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
+import * as DoubaoSpeech from "./DoubaoSpeech.ts";
+import * as QwenSpeech from "./QwenSpeech.ts";
 import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
@@ -136,6 +138,8 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const speech = yield* SpeechService.SpeechService;
     const cloud = yield* CloudSpeech.CloudSpeech;
+    const doubao = yield* DoubaoSpeech.DoubaoSpeech;
+    const qwen = yield* QwenSpeech.QwenSpeech;
     const openRouter = yield* OpenRouterSignIn.OpenRouterSignIn;
     const environment = yield* ServerEnvironment.ServerEnvironment;
     const local = yield* LocalSpeechSynthesis.LocalSpeechSynthesis;
@@ -488,6 +492,111 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
           const text = yield* speech
             .transcribe(decoded.value.pcm, decoded.value.options)
             .pipe(mapSpeechError);
+          return { text };
+        }),
+      )
+      .handle(
+        "doubaoConfig",
+        Effect.fn("environment.voice.doubaoConfig")(function* (args) {
+          yield* guard(args.endpoint.identifier);
+          return yield* doubao.config.pipe(
+            Effect.catch((error) => failEnvironmentInternal("internal_error", error)),
+          );
+        }),
+      )
+      .handle(
+        "setDoubaoConfig",
+        Effect.fn("environment.voice.setDoubaoConfig")(function* (args) {
+          yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+          const { key, resourceId } = args.payload;
+          if (key !== undefined) {
+            const value = key === null || Redacted.isRedacted(key) ? "" : key;
+            for (const scope of requiredScopesForServerSettingsPatch({
+              cloudSpeechCredentials: { doubao: value },
+            })) {
+              yield* requireEnvironmentScope(scope);
+            }
+          }
+          if (resourceId !== undefined) {
+            for (const scope of requiredScopesForServerSettingsPatch({
+              doubaoSpeechResourceId: resourceId,
+            })) {
+              yield* requireEnvironmentScope(scope);
+            }
+          }
+          yield* doubao
+            .setConfig(args.payload)
+            .pipe(Effect.catch((error) => failEnvironmentInternal("internal_error", error)));
+        }),
+      )
+      .handle(
+        "transcribeDoubao",
+        Effect.fn("environment.voice.transcribeDoubao")(function* (args) {
+          yield* guard(args.endpoint.identifier);
+          const decoded = parseAudio(args.payload);
+          if (Option.isNone(decoded)) return yield* failEnvironmentInvalidRequest("invalid_audio");
+          const text = yield* doubao.transcribe(decoded.value.pcm, decoded.value.options).pipe(
+            Effect.catchTags({
+              ServerSettingsError: (error) => failEnvironmentInternal("internal_error", error),
+              SpeechInvalidAudioError: () => failEnvironmentInvalidRequest("invalid_audio"),
+            }),
+          );
+          return { text };
+        }),
+      )
+      .handle(
+        "qwenConfig",
+        Effect.fn("environment.voice.qwenConfig")(function* (args) {
+          yield* guard(args.endpoint.identifier);
+          return yield* qwen.config.pipe(
+            Effect.catch((error) => failEnvironmentInternal("internal_error", error)),
+          );
+        }),
+      )
+      .handle(
+        "setQwenConfig",
+        Effect.fn("environment.voice.setQwenConfig")(function* (args) {
+          yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+          const { key, region, workspaceId } = args.payload;
+          if (key !== undefined) {
+            const value = key === null || Redacted.isRedacted(key) ? "" : key;
+            for (const scope of requiredScopesForServerSettingsPatch({
+              cloudSpeechCredentials: { qwen: value },
+            })) {
+              yield* requireEnvironmentScope(scope);
+            }
+          }
+          if (region !== undefined) {
+            for (const scope of requiredScopesForServerSettingsPatch({
+              qwenSpeechRegion: region,
+            })) {
+              yield* requireEnvironmentScope(scope);
+            }
+          }
+          if (workspaceId !== undefined) {
+            for (const scope of requiredScopesForServerSettingsPatch({
+              qwenSpeechWorkspaceId: workspaceId,
+            })) {
+              yield* requireEnvironmentScope(scope);
+            }
+          }
+          yield* qwen
+            .setConfig(args.payload)
+            .pipe(Effect.catch((error) => failEnvironmentInternal("internal_error", error)));
+        }),
+      )
+      .handle(
+        "transcribeQwen",
+        Effect.fn("environment.voice.transcribeQwen")(function* (args) {
+          yield* guard(args.endpoint.identifier);
+          const decoded = parseAudio(args.payload);
+          if (Option.isNone(decoded)) return yield* failEnvironmentInvalidRequest("invalid_audio");
+          const text = yield* qwen.transcribe(decoded.value.pcm, decoded.value.options).pipe(
+            Effect.catchTags({
+              ServerSettingsError: (error) => failEnvironmentInternal("internal_error", error),
+              SpeechInvalidAudioError: () => failEnvironmentInvalidRequest("invalid_audio"),
+            }),
+          );
           return { text };
         }),
       )

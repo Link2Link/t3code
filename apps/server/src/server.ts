@@ -61,6 +61,8 @@ import * as MathSpeech from "./speech/MathSpeech.ts";
 import * as SpeechAligner from "./speech/SpeechAligner.ts";
 import * as SpeechService from "./speech/SpeechService.ts";
 import * as CloudSpeech from "./speech/CloudSpeech.ts";
+import * as DoubaoSpeech from "./speech/DoubaoSpeech.ts";
+import * as QwenSpeech from "./speech/QwenSpeech.ts";
 import { speechHttpApiLayer } from "./speech/http.ts";
 import * as OpenRouterSignIn from "./speech/OpenRouterSignIn.ts";
 import { speechStreamRouteLayer } from "./speech/stream.ts";
@@ -1035,7 +1037,11 @@ const layerMakeRoutes = Layer.mergeAll(
   ),
   Layer.provide(
     OpenRouterSignIn.layer.pipe(
-      Layer.provideMerge(CloudSpeech.layer.pipe(Layer.provide(SecretResolver.layer))),
+      Layer.provideMerge(
+        Layer.mergeAll(CloudSpeech.layer, DoubaoSpeech.layer, QwenSpeech.layer).pipe(
+          Layer.provide(SecretResolver.layer),
+        ),
+      ),
     ),
   ),
   Layer.provide(layerServerSettings),

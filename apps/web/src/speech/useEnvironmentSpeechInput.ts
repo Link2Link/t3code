@@ -8,7 +8,7 @@ import {
   voiceInputBlocksSubmission,
 } from "@t3tools/client-runtime/voice-input";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { AuthOrchestrationOperateScope, CLOUD_SPEECH_LABELS } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import type {
   EnvironmentId,
   EnvironmentSpeechModel,
@@ -36,7 +36,11 @@ import { useEnvironmentScope, usePreparedConnection } from "../state/session";
 import { useAppleSpeechLocales } from "./appleSpeech";
 import { preferredSpeechLanguages } from "./preferredSpeechLanguages";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
-import { useAudioChoice } from "./voiceConsent";
+import {
+  useAudioChoice,
+  WEB_CLOUD_SPEECH_LABELS,
+  type WebCloudSpeechProvider,
+} from "./voiceConsent";
 import {
   IDLE_VOICE_STATE,
   presentVoiceOwner,
@@ -135,7 +139,12 @@ export function useVoiceTranscriptionDestination() {
   const connection = Option.getOrNull(usePreparedConnection(environmentId));
   const canDictate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const cloud = grant?.destination.kind === "cloud" ? grant.destination : undefined;
-  const provider = cloud?.provider;
+  const provider: WebCloudSpeechProvider | undefined =
+    grant?.destination.kind === "cloud-doubao"
+      ? "doubao"
+      : grant?.destination.kind === "cloud-qwen"
+        ? "qwen"
+        : cloud?.provider;
   const model = cloud?.provider === "openrouter" ? cloud.model : undefined;
   const supported =
     environment?.serverConfig?.environment.capabilities[
@@ -151,7 +160,7 @@ export function useVoiceTranscriptionDestination() {
     label: device
       ? APPLE_SPEECH_LABEL
       : provider && environment
-        ? gt`${{ provider: CLOUD_SPEECH_LABELS[provider] }} via ${{ environment: environment.label }}`
+        ? gt`${{ provider: WEB_CLOUD_SPEECH_LABELS[provider] }} via ${{ environment: environment.label }}`
         : (environment?.label ?? null),
     prepared: supported && canDictate ? connection : null,
   };

@@ -10,7 +10,6 @@ import {
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import type {
   CloudSpeechModelId,
-  CloudSpeechProvider,
   ClientSettings,
   EnvironmentId,
   EnvironmentSpeechStatus,
@@ -31,7 +30,7 @@ import {
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
-import { bindAudioGrant, readCleanupGrant } from "./voiceConsent";
+import { bindAudioGrant, readCleanupGrant, type WebCloudSpeechProvider } from "./voiceConsent";
 import { msg } from "gt-react";
 import { m } from "../i18n/messages";
 
@@ -82,7 +81,7 @@ type SessionKey = {
   /** Null is Apple Speech, which transcribes on this Mac without an environment. */
   readonly prepared: PreparedConnection | null;
   readonly grantId: string;
-  readonly cloudProvider: CloudSpeechProvider | undefined;
+  readonly cloudProvider: WebCloudSpeechProvider | undefined;
   readonly cloudModel: CloudSpeechModelId | undefined;
 };
 
@@ -441,7 +440,7 @@ export function useRetainedVoiceInputSession(input: {
   readonly prepared: PreparedConnection | null;
   readonly grantId: string | null;
   readonly onDevice?: boolean | undefined;
-  readonly cloudProvider?: CloudSpeechProvider | undefined;
+  readonly cloudProvider?: WebCloudSpeechProvider | undefined;
   readonly cloudModel?: CloudSpeechModelId | undefined;
 }): VoiceInputSession | null {
   const { grantId, cloudProvider, cloudModel } = input;
