@@ -15,6 +15,8 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
   exit 1
 fi
 
+"$(dirname "$0")/fork-check-compat.sh"
+
 git push origin personal
 
 gh workflow list -R "$repo" --all --json id,path,state \
