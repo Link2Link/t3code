@@ -25,6 +25,7 @@ import {
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -94,7 +95,14 @@ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 
-const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
+// Fork: 30 minutes instead of upstream's 2, overridable by T3CODE_SESSION_IDLE_TIMEOUT_MINUTES.
+const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const IdleTimeoutMinutesConfig = Config.Number("T3CODE_SESSION_IDLE_TIMEOUT_MINUTES").pipe(
+  Config.option,
+);
+// Fork: each idle exclusive session keeps a provider CLI and its MCP servers running, so with the
+// longer timeout the least recently active ones past this count are released early.
+const DEFAULT_MAX_IDLE_EXCLUSIVE_SESSIONS = 10;
 // A runtime that cannot restore its session comes back as a summary of the thread, so it stays longer.
 const NO_RESUME_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const DEFAULT_MAX_IDLE_PIN_MS = 4 * 60 * 60 * 1000;
@@ -370,6 +378,8 @@ interface LiveSessionEntry {
   readonly busyTurns: ReadonlySet<string>;
   readonly idleFiber: Fiber.Fiber<void, never> | null;
   readonly pinnedSinceMs: number | null;
+  /** Orders idle exclusive sessions for eviction past the idle session cap. */
+  readonly lastActivityMs: number;
   /** Keyed by native thread: a fresh session leaves the replaced one to unload on its own timer. */
   readonly idleThreadUnloads: ReadonlyMap<ProviderThreadId, IdleThreadUnload>;
 }
@@ -391,6 +401,7 @@ type ProviderSessionEventSignal =
 export interface ProviderSessionManagerV2LayerOptions {
   readonly idleTimeoutMs?: number;
   readonly maxIdlePinMs?: number;
+  readonly maxIdleExclusiveSessions?: number;
   readonly configureMcp?: boolean;
 }
 
@@ -675,6 +686,14 @@ export const layerWithOptions = (
         readonly providerSessionId: ProviderSessionId;
         readonly threadId: ThreadId;
       }) => `${input.providerSessionId}\u0000${input.threadId}`;
+      const defaultIdleTimeoutMs = Option.match(
+        yield* IdleTimeoutMinutesConfig.pipe(Effect.orElseSucceed(() => Option.none<number>())),
+        {
+          onNone: () => DEFAULT_IDLE_TIMEOUT_MS,
+          onSome: (minutes) =>
+            Number.isFinite(minutes) && minutes > 0 ? minutes * 60 * 1000 : DEFAULT_IDLE_TIMEOUT_MS,
+        },
+      );
       const idleTimeoutFor = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
         Math.max(
           1,
@@ -682,9 +701,13 @@ export const layerWithOptions = (
             runtime.idleTimeoutMs ??
             ((runtime.canResumeAfterRestart ??
             runtime.providerSession.capabilities.turns.supportsNativeResume === true)
-              ? DEFAULT_IDLE_TIMEOUT_MS
-              : NO_RESUME_IDLE_TIMEOUT_MS),
+              ? defaultIdleTimeoutMs
+              : Math.max(NO_RESUME_IDLE_TIMEOUT_MS, defaultIdleTimeoutMs)),
         );
+      const maxIdleExclusiveSessions = Math.max(
+        1,
+        options.maxIdleExclusiveSessions ?? DEFAULT_MAX_IDLE_EXCLUSIVE_SESSIONS,
+      );
       const maxIdlePinMs = Math.max(0, options.maxIdlePinMs ?? DEFAULT_MAX_IDLE_PIN_MS);
       interface PreparedMcpCredential {
         readonly mcpCredentialId: string | undefined;
@@ -1869,6 +1892,8 @@ export const layerWithOptions = (
         function* (input: {
           readonly providerSessionId: ProviderSessionId;
           readonly generation: number;
+          /** Runs off the idle fiber: skips sessions with pending work and cancels the timer. */
+          readonly evict?: boolean;
         }): Effect.fn.Return<void> {
           const current = yield* Ref.get(sessions);
           const key = sessionKey(input.providerSessionId);
@@ -1907,6 +1932,7 @@ export const layerWithOptions = (
               ),
             );
           if (hasPendingWork) {
+            if (input.evict === true) return;
             const now = yield* Clock.currentTimeMillis;
             const pinnedSinceMs = entry.pinnedSinceMs ?? now;
             // Closing the process would kill work that ends with it, so only cap pins it would survive.
@@ -1960,7 +1986,7 @@ export const layerWithOptions = (
           yield* releaseEntry({
             providerSessionId: input.providerSessionId,
             reason: "idle_timeout",
-            cancelIdleFiber: false,
+            cancelIdleFiber: input.evict === true,
             onlyIfIdleGeneration: input.generation,
           }).pipe(
             Effect.catchCause((cause) =>
@@ -1971,6 +1997,37 @@ export const layerWithOptions = (
             ),
           );
         },
+      );
+
+      // Shared sessions (Codex app-server) serve many threads from one process and are not counted.
+      const isIdleExclusive = (entry: LiveSessionEntry) =>
+        !entry.supportsMultipleProviderThreads &&
+        entry.busyTurns.size === 0 &&
+        entry.idleFiber !== null;
+      const evictionPermit = yield* Semaphore.make(1);
+      const evictExcessIdleSessions = evictionPermit.withPermits(1)(
+        Effect.gen(function* () {
+          const idle = Array.from((yield* Ref.get(sessions)).values())
+            .filter(isIdleExclusive)
+            .sort((a, b) => a.lastActivityMs - b.lastActivityMs);
+          let excess = idle.length - maxIdleExclusiveSessions;
+          for (const entry of idle) {
+            if (excess <= 0) return;
+            const providerSessionId = entry.runtime.providerSessionId;
+            yield* releaseIfStillIdle({
+              providerSessionId,
+              generation: entry.idleGeneration,
+              evict: true,
+            });
+            const latest = (yield* Ref.get(sessions)).get(sessionKey(providerSessionId));
+            if (latest?.runtime === entry.runtime) continue;
+            excess -= 1;
+            yield* Effect.logInfo("orchestration-v2.driver-session.idle-session-evicted", {
+              providerSessionId,
+              maxIdleExclusiveSessions,
+            });
+          }
+        }),
       );
 
       const withActivityError = <A, E, R>(
@@ -2009,20 +2066,32 @@ export const layerWithOptions = (
           Effect.andThen(releaseIfStillIdle({ providerSessionId, generation })),
           Effect.forkIn(layerScope),
         );
-        yield* Ref.update(sessions, (latest) => {
+        const now = yield* Clock.currentTimeMillis;
+        const overIdleCap = yield* Ref.modify(sessions, (latest) => {
           const latestEntry = latest.get(key);
           if (latestEntry === undefined || latestEntry.busyTurns.size > 0) {
-            return latest;
+            return [false, latest] as const;
           }
           const updated = new Map(latest);
           updated.set(key, {
             ...latestEntry,
             idleGeneration: generation,
             idleFiber,
+            lastActivityMs: now,
             ...(options?.providerActivity === true ? { pinnedSinceMs: null } : {}),
           });
-          return updated;
+          // Only a session that just went idle can push the count past the cap.
+          if (entry.idleFiber !== null || latestEntry.supportsMultipleProviderThreads) {
+            return [false, updated] as const;
+          }
+          let idleCount = 0;
+          for (const candidate of updated.values()) {
+            if (isIdleExclusive(candidate)) idleCount += 1;
+          }
+          return [idleCount > maxIdleExclusiveSessions, updated] as const;
         });
+        // Forked: releasing another session can take seconds and must not hold up this caller.
+        if (overIdleCap) yield* Effect.forkIn(evictExcessIdleSessions, layerScope);
       });
 
       const scheduleIdleRelease = (providerSessionId: ProviderSessionId) =>
@@ -3828,6 +3897,7 @@ export const layerWithOptions = (
                 busyTurns: new Set(),
                 idleFiber: null,
                 pinnedSinceMs: null,
+                lastActivityMs: yield* Clock.currentTimeMillis,
                 idleThreadUnloads: new Map(),
               };
               // Publish the entry and its generation in one step, so an interruption cannot leave a

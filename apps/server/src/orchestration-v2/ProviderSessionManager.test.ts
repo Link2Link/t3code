@@ -706,6 +706,7 @@ function layerTest(input: {
   readonly state: Ref.Ref<TestProviderRuntimeState>;
   readonly idleTimeoutMs?: number;
   readonly maxIdlePinMs?: number;
+  readonly maxIdleExclusiveSessions?: number;
   readonly failEventStream?: boolean;
   readonly normalizeThreadLoadModelSelection?: (selection: ModelSelection) => ModelSelection;
   readonly capabilities?: OrchestrationV2ProviderCapabilities;
@@ -855,6 +856,9 @@ function layerTest(input: {
     ProviderSessionManager.layerWithOptions({
       ...(input.idleTimeoutMs === undefined ? {} : { idleTimeoutMs: input.idleTimeoutMs }),
       ...(input.maxIdlePinMs === undefined ? {} : { maxIdlePinMs: input.maxIdlePinMs }),
+      ...(input.maxIdleExclusiveSessions === undefined
+        ? {}
+        : { maxIdleExclusiveSessions: input.maxIdleExclusiveSessions }),
     }).pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -1832,7 +1836,7 @@ it.effect(
 );
 
 it.effect.each([
-  { resume: "native resume", supportsNativeResume: true, minutes: 2 },
+  { resume: "native resume", supportsNativeResume: true, minutes: 30 },
   { resume: "no native resume", supportsNativeResume: false, minutes: 30 },
   {
     resume: "turn resume but no restart resume",
@@ -1882,6 +1886,53 @@ it.effect.each([
             capabilities,
             ...(canResumeAfterRestart === undefined ? {} : { canResumeAfterRestart }),
             ...(runtimeIdleTimeoutMs === undefined ? {} : { runtimeIdleTimeoutMs }),
+          }),
+        ),
+      );
+    }),
+);
+
+it.effect(
+  "ProviderSessionManagerV2 releases the least recently active idle session past the idle cap",
+  () =>
+    Effect.gen(function* () {
+      const state = yield* Ref.make(emptyState);
+      const eventStreamsEnded = yield* Queue.unbounded<ProviderSessionId>();
+      yield* Effect.gen(function* () {
+        const eventSink = yield* EventSink.EventSinkV2;
+        const idAllocator = yield* IdAllocator.IdAllocatorV2;
+        const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+        const openIdle = (name: string) =>
+          Effect.gen(function* () {
+            const threadId = ThreadId.make(`thread-idle-cap-${name}`);
+            const providerSessionId = yield* idAllocator.allocate.providerSession({
+              providerInstanceId: modelSelection.instanceId,
+              threadId,
+            });
+            yield* eventSink.write({
+              events: [
+                yield* makeThreadCreatedEvent({ idAllocator, threadId, now: yield* DateTime.now }),
+              ],
+            });
+            yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
+            yield* TestClock.adjust("1 second");
+            return providerSessionId;
+          });
+        const oldest = yield* openIdle("oldest");
+        const middle = yield* openIdle("middle");
+        const newest = yield* openIdle("newest");
+        assert.equal(yield* Queue.take(eventStreamsEnded), oldest);
+        assert.isFalse(yield* manager.isLive(oldest));
+        assert.isTrue(yield* manager.isLive(middle));
+        assert.isTrue(yield* manager.isLive(newest));
+      }).pipe(
+        Effect.provide(
+          layerTest({
+            state,
+            idleTimeoutMs: 60 * 60_000,
+            maxIdleExclusiveSessions: 2,
+            capabilities: ExclusiveCapabilities,
+            eventStreamsEnded,
           }),
         ),
       );
