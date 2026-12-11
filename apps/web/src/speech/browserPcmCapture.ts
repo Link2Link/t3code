@@ -22,7 +22,6 @@ export function createBrowserPcmCapture(
   input: {
     readonly getMicrophoneId: () => string | Promise<string>;
     readonly onLevel: (level: number) => void;
-    readonly onDurationLimit: () => void;
     readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
     readonly chunkSamples?: number | undefined;
   },
@@ -36,7 +35,6 @@ export function createBrowserPcmCapture(
   let chunks: Float32Array<ArrayBuffer>[] = [];
   let audioContext: AudioContext | undefined;
   let worklet: AudioWorkletNode | undefined;
-  let durationTimer: ReturnType<typeof setTimeout> | undefined;
   let signal: AbortSignal | undefined;
   let stopAcceptingAudio: (() => void) | undefined;
   let feed: ((pcm: Float32Array) => void) | undefined;
@@ -45,8 +43,6 @@ export function createBrowserPcmCapture(
     | undefined;
 
   const cleanupCapture = () => {
-    if (durationTimer) clearTimeout(durationTimer);
-    durationTimer = undefined;
     worklet?.disconnect();
     worklet?.port.close();
     worklet = undefined;
@@ -109,14 +105,10 @@ export function createBrowserPcmCapture(
         worklet = node;
         node.port.onmessage = ({
           data,
-        }: MessageEvent<Float32Array<ArrayBuffer> | number | "stopped" | "limit">) => {
+        }: MessageEvent<Float32Array<ArrayBuffer> | number | "stopped">) => {
           if (captureSignal.aborted) return;
           if (data === "stopped") {
             stopped?.resolve();
-            return;
-          }
-          if (data === "limit") {
-            input.onDurationLimit();
             return;
           }
           if (typeof data === "number") {
@@ -148,10 +140,9 @@ export function createBrowserPcmCapture(
         throw error;
       }
     },
-    record: ({ forDuration }) => {
+    record: () => {
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
       worklet?.port.postMessage("start");
-      durationTimer = setTimeout(input.onDurationLimit, forDuration * 1_000);
     },
     stop: async () => {
       if (!worklet) return;

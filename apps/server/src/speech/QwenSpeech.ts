@@ -34,7 +34,7 @@ import {
   makeHandshakeCaptureDispatcher,
 } from "./DoubaoSpeech.ts";
 import { removeSpeechFillerWords } from "./fillerWords.ts";
-import { decodeSpeechPcm, MAX_SPEECH_BYTES, SpeechInvalidAudioError } from "./SpeechService.ts";
+import { decodeSpeechPcm, SpeechInvalidAudioError } from "./SpeechService.ts";
 
 export const QWEN_STREAM_MODEL = "qwen-audio-3.1-asr-flash-streaming";
 export const QWEN_HTTP_MODEL = "qwen-audio-3.1-asr-flash";
@@ -523,7 +523,6 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
         let finishSent = false;
         let closed = false;
         let finished = false;
-        let byteLength = 0;
         let revision = 0;
         let dirty = false;
         const sentences = new Map<number, QwenSentenceEntry>();
@@ -642,10 +641,7 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
         return {
           // Untraced: runs per audio chunk inside the streaming session span.
           feed: Effect.fnUntraced(function* (bytes: Uint8Array) {
-            if (
-              bytes.byteLength > SPEECH_STREAM_MAX_CHUNK_BYTES ||
-              byteLength + bytes.byteLength > MAX_SPEECH_BYTES
-            ) {
+            if (bytes.byteLength > SPEECH_STREAM_MAX_CHUNK_BYTES) {
               return yield* new SpeechInvalidAudioError({
                 byteLength: bytes.byteLength,
                 message: "Speech stream audio limit exceeded.",
@@ -659,7 +655,6 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
                   message: "Invalid PCM audio.",
                 }),
             });
-            byteLength += bytes.byteLength;
             if (terminalError) return yield* terminalError;
             if (finished || closed || ws.readyState !== ws.OPEN) {
               return yield* new QwenSpeechError({ reason: "unavailable" });

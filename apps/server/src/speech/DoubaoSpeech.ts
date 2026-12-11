@@ -28,7 +28,7 @@ import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { applySpeechAliases, speechRecognitionWords } from "./customWords.ts";
 import { removeSpeechFillerWords } from "./fillerWords.ts";
-import { decodeSpeechPcm, MAX_SPEECH_BYTES, SpeechInvalidAudioError } from "./SpeechService.ts";
+import { decodeSpeechPcm, SpeechInvalidAudioError } from "./SpeechService.ts";
 
 const DOUBAO_STREAM_ENDPOINT = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async";
 const DOUBAO_NOSTREAM_ENDPOINT = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_nostream";
@@ -651,7 +651,6 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
         let lastPacketSent = false;
         let closed = false;
         let finished = false;
-        let byteLength = 0;
         let revision = 0;
         let dirty = false;
         let latestPreview: SpeechStreamText = { committed: "", tentative: "" };
@@ -782,10 +781,7 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
         return {
           // Untraced: runs per audio chunk inside the streaming session span.
           feed: Effect.fnUntraced(function* (bytes: Uint8Array) {
-            if (
-              bytes.byteLength > SPEECH_STREAM_MAX_CHUNK_BYTES ||
-              byteLength + bytes.byteLength > MAX_SPEECH_BYTES
-            ) {
+            if (bytes.byteLength > SPEECH_STREAM_MAX_CHUNK_BYTES) {
               return yield* new SpeechInvalidAudioError({
                 byteLength: bytes.byteLength,
                 message: "Speech stream audio limit exceeded.",
@@ -799,7 +795,6 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
                   message: "Invalid PCM audio.",
                 }),
             });
-            byteLength += bytes.byteLength;
             if (terminalError) return yield* terminalError;
             if (finished || closed || ws.readyState !== ws.OPEN) {
               return yield* new DoubaoSpeechError({ reason: "unavailable" });
