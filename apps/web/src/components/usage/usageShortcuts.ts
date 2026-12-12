@@ -11,11 +11,19 @@ export const METRIC_OPTIONS = [
 ] as const satisfies readonly { value: UsageMetric; label: string; command: KeybindingCommand }[];
 
 export const WINDOW_OPTIONS = [
-  { days: 1, label: msg("Past 24h"), command: "usage.period.day" },
-  { days: 7, label: msg("7 days"), command: "usage.period.week" },
-  { days: 30, label: msg("30 days"), command: "usage.period.month" },
-  { days: 90, label: msg("90 days"), command: "usage.period.quarter" },
-] as const;
+  { value: "today", label: msg("Today"), command: undefined },
+  { value: 1, label: msg("Past 24h"), command: "usage.period.day" },
+  { value: 7, label: msg("7 days"), command: "usage.period.week" },
+  { value: "month", label: msg("This month"), command: undefined },
+  { value: 30, label: msg("30 days"), command: "usage.period.month" },
+  { value: 90, label: msg("90 days"), command: "usage.period.quarter" },
+] as const satisfies readonly {
+  value: "today" | "month" | 1 | 7 | 30 | 90;
+  label: string;
+  command: KeybindingCommand | undefined;
+}[];
+
+export type UsageWindowValue = (typeof WINDOW_OPTIONS)[number]["value"];
 
 export function resolveUsageShortcut(
   event: ShortcutEventLike & { target: EventTarget | null },

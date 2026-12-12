@@ -49,6 +49,7 @@ import { shortcutLabelForCommand } from "../../keybindings";
 import { useUsage, type EnvironmentUsageStatus } from "../../state/usage";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
+  currentLocalDateParts,
   enumerateDays,
   enumerateHourStarts,
   formatCount,
@@ -57,6 +58,8 @@ import {
   formatPercent,
   formatTokens,
   formatUsd,
+  makeMonthWindow,
+  makeTodayWindow,
   makeWindow,
 } from "@t3tools/shared/usageFormat";
 import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
@@ -88,7 +91,8 @@ import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
-import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
+import { UsageModelDialog, SpeedPremium } from "./UsageModelDialog";
+import { UsageMonthView, formatYearMonth } from "./UsageMonthView";
 import { UsageShareBar } from "./UsageShareBar";
 import {
   breakdownHourLabel,
@@ -96,6 +100,7 @@ import {
   modelShare,
   sortModelsByTokens,
   speedCostSegments,
+  tokenCacheHitRate,
   tokenTypeSegments,
 } from "./usageBreakdown";
 import {
@@ -103,6 +108,7 @@ import {
   WINDOW_OPTIONS,
   resolveUsageShortcut,
   type UsageMetric,
+  type UsageWindowValue,
 } from "./usageShortcuts";
 import {
   PROVIDER_ORDER,
@@ -120,8 +126,22 @@ function isUsageMetric(value: string | null | undefined): value is UsageMetric {
   return METRIC_OPTIONS.some((option) => option.value === value);
 }
 
-function isUsageWindowDays(value: number): value is UsagePagePreferences["windowDays"] {
-  return WINDOW_OPTIONS.some((option) => option.days === value);
+function parseUsageWindowValue(value: string | null | undefined): UsageWindowValue | undefined {
+  return WINDOW_OPTIONS.find((option) => String(option.value) === value)?.value;
+}
+
+interface CalendarMonth {
+  readonly year: number;
+  readonly month: number;
+}
+
+function makeWindowForValue(
+  value: UsageWindowValue,
+  calendarMonth: CalendarMonth,
+): UsageSummaryInput {
+  if (value === "today") return makeTodayWindow();
+  if (value === "month") return makeMonthWindow(calendarMonth.year, calendarMonth.month);
+  return makeWindow(value, undefined, value === 1 ? "hour" : "day");
 }
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
@@ -193,19 +213,27 @@ export function UsagePage() {
   const shortcutTitle = (
     option: (typeof METRIC_OPTIONS)[number] | (typeof WINDOW_OPTIONS)[number],
   ) => {
-    const shortcut = shortcutLabelForCommand(keybindings, option.command, {
-      context: { usagePageOpen: true },
-    });
+    const shortcut = option.command
+      ? shortcutLabelForCommand(keybindings, option.command, {
+          context: { usagePageOpen: true },
+        })
+      : null;
     return shortcut ? gt`${{ label: m(option.label) }} (${{ shortcut }})` : m(option.label);
   };
-  const [windowSelection, setWindowSelection] = useState(() => ({
-    days: preferences.windowDays,
-    window: makeWindow(
-      preferences.windowDays,
-      undefined,
-      preferences.windowDays === 1 ? "hour" : "day",
-    ),
-  }));
+  const [calendarMonth, setCalendarMonth] = useState<CalendarMonth>(() => {
+    const current = currentLocalDateParts();
+    return { year: current.year, month: current.month };
+  });
+  const [windowSelection, setWindowSelection] = useState(() => {
+    const current = currentLocalDateParts();
+    return {
+      value: preferences.windowDays,
+      window: makeWindowForValue(preferences.windowDays, {
+        year: current.year,
+        month: current.month,
+      }),
+    };
+  });
   const metric = preferences.metric;
   const showingLimits = metric === "limits";
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -216,8 +244,7 @@ export function UsagePage() {
   const [selectedEnvironmentIds, setSelectedEnvironmentIds] =
     useState<ReadonlySet<EnvironmentId> | null>(null);
   const hiddenProviders = new Set(preferences.hiddenProviders);
-  const { days: windowDays, window } = windowSelection;
-  const isPast24Hours = windowDays === 1;
+  const { value: windowValue, window } = windowSelection;
   const {
     merged: answeredUsage,
     environments,
@@ -257,12 +284,39 @@ export function UsagePage() {
     setPreferences(nextPreferences);
     saveUsagePagePreferences(nextPreferences);
   };
-  const selectWindow = (days: number) => {
-    if (!isUsageWindowDays(days)) return;
-    updatePreferences({ windowDays: days });
+  const selectWindow = (value: UsageWindowValue) => {
+    updatePreferences({ windowDays: value });
+    if (value === "month") {
+      const current = currentLocalDateParts();
+      const nextMonth = { year: current.year, month: current.month };
+      setCalendarMonth(nextMonth);
+      setWindowSelection({
+        value,
+        window: makeWindowForValue(value, nextMonth),
+      });
+      return;
+    }
     setWindowSelection({
-      days,
-      window: makeWindow(days, undefined, days === 1 ? "hour" : "day"),
+      value,
+      window: makeWindowForValue(value, calendarMonth),
+    });
+  };
+  const stepCalendarMonth = (delta: number) => {
+    const moved = new Date(Date.UTC(calendarMonth.year, calendarMonth.month + delta, 1));
+    const nextMonth = { year: moved.getUTCFullYear(), month: moved.getUTCMonth() };
+    setCalendarMonth(nextMonth);
+    setWindowSelection({
+      value: "month",
+      window: makeMonthWindow(nextMonth.year, nextMonth.month),
+    });
+  };
+  const jumpToCurrentMonth = () => {
+    const current = currentLocalDateParts();
+    const nextMonth = { year: current.year, month: current.month };
+    setCalendarMonth(nextMonth);
+    setWindowSelection({
+      value: "month",
+      window: makeMonthWindow(nextMonth.year, nextMonth.month),
     });
   };
   const selectMetric = (nextMetric: UsageMetric) => {
@@ -303,6 +357,7 @@ export function UsagePage() {
       return;
 
     const command = resolveUsageShortcut(event, keybindings);
+    if (!command) return;
     if (command === "usage.open") {
       event.preventDefault();
       event.stopPropagation();
@@ -316,7 +371,7 @@ export function UsagePage() {
     event.preventDefault();
     event.stopPropagation();
     if (metricOption) selectMetric(metricOption.value);
-    if (periodOption && !showingLimits) selectWindow(periodOption.days);
+    if (periodOption && !showingLimits) selectWindow(periodOption.value);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window capture keydown listener for usage metric, period, and close shortcuts
@@ -337,14 +392,14 @@ export function UsagePage() {
       });
       return;
     }
-    const nextWindow = makeWindow(windowDays, undefined, isPast24Hours ? "hour" : "day");
+    const nextWindow = makeWindowForValue(windowValue, calendarMonth);
     if (
       nextWindow.sinceDay !== window.sinceDay ||
       nextWindow.untilDay !== window.untilDay ||
       nextWindow.sinceTime !== window.sinceTime ||
       nextWindow.untilTime !== window.untilTime
     ) {
-      setWindowSelection({ days: windowDays, window: nextWindow });
+      setWindowSelection({ value: windowValue, window: nextWindow });
     }
     refreshingRef.current = true;
     setIsRefreshing(true);
@@ -384,11 +439,26 @@ export function UsagePage() {
         (presentation.serverConfig?.providers ?? []).some(usesChatGptSharing),
     );
 
-  const windowLabel =
-    shownHourly && shownWindow.sinceTime !== undefined && shownWindow.untilTime !== undefined
-      ? gt`${{ start: formatDateTimeShort(shownWindow.sinceTime, shownWindow.timeZone, hour12, locale) }} to ${{ end: formatDateTimeShort(shownWindow.untilTime, shownWindow.timeZone, hour12, locale) }}`
-      : gt`${{ start: formatDayShort(shownWindow.sinceDay, locale) }} to ${{ end: formatDayShort(shownWindow.untilDay, locale) }}`;
-  const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
+  const currentDate = currentLocalDateParts();
+  const isCurrentMonth =
+    calendarMonth.year === currentDate.year && calendarMonth.month === currentDate.month;
+  const isMonthView = windowValue === "month";
+  const monthLoading = usageLoading(
+    showingKept,
+    selectedEnvironments,
+    refreshingUsage,
+    hiddenProviders,
+  );
+  const windowLabel = isMonthView
+    ? formatYearMonth(calendarMonth.year, calendarMonth.month, locale)
+    : shownWindow.sinceDay === shownWindow.untilDay
+      ? formatDayShort(shownWindow.sinceDay, locale)
+      : shownHourly && shownWindow.sinceTime !== undefined && shownWindow.untilTime !== undefined
+        ? gt`${{ start: formatDateTimeShort(shownWindow.sinceTime, shownWindow.timeZone, hour12, locale) }} to ${{ end: formatDateTimeShort(shownWindow.untilTime, shownWindow.timeZone, hour12, locale) }}`
+        : gt`${{ start: formatDayShort(shownWindow.sinceDay, locale) }} to ${{ end: formatDayShort(shownWindow.untilDay, locale) }}`;
+  const chartReferenceTime =
+    shownWindow.sinceDay === shownWindow.untilDay ? shownWindow.sinceTime : shownWindow.untilTime;
+  const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.value === windowValue)?.label;
   const metricOptionLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label;
   const topbarContent = (
     <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 @4xl/usage-header:flex">
@@ -433,14 +503,18 @@ export function UsagePage() {
           <ToggleGroup
             aria-label={gt`Usage period`}
             variant="segmented"
-            value={[String(windowDays)]}
+            value={[String(windowValue)]}
             onValueChange={(next) => {
-              const value = next[0];
-              if (value) selectWindow(Number(value));
+              const value = parseUsageWindowValue(next[0]);
+              if (value !== undefined) selectWindow(value);
             }}
           >
             {WINDOW_OPTIONS.map((option) => (
-              <Toggle key={option.days} value={String(option.days)} title={shortcutTitle(option)}>
+              <Toggle
+                key={String(option.value)}
+                value={String(option.value)}
+                title={shortcutTitle(option)}
+              >
                 {m(option.label)}
               </Toggle>
             ))}
@@ -474,7 +548,13 @@ export function UsagePage() {
       </div>
       <div className="ms-auto flex shrink-0 items-center justify-end gap-1 @4xl/usage-header:hidden">
         {showingLimits ? null : (
-          <Select value={String(windowDays)} onValueChange={(value) => selectWindow(Number(value))}>
+          <Select
+            value={String(windowValue)}
+            onValueChange={(value) => {
+              const parsed = parseUsageWindowValue(value);
+              if (parsed !== undefined) selectWindow(parsed);
+            }}
+          >
             <SelectTrigger
               aria-label={gt`Usage period`}
               size="compact"
@@ -486,8 +566,8 @@ export function UsagePage() {
             <SelectPopup align="end" alignItemWithTrigger={false}>
               {WINDOW_OPTIONS.map((option) => (
                 <SelectItem
-                  key={option.days}
-                  value={String(option.days)}
+                  key={String(option.value)}
+                  value={String(option.value)}
                   title={shortcutTitle(option)}
                 >
                   {m(option.label)}
@@ -572,6 +652,25 @@ export function UsagePage() {
                   </p>
                 ))}
               </div>
+            ) : isMonthView ? (
+              <UsageMonthView
+                year={calendarMonth.year}
+                month={calendarMonth.month}
+                today={currentDate.today}
+                isCurrentMonth={isCurrentMonth}
+                merged={merged}
+                shownWindow={shownWindow}
+                days={days}
+                hour12={hour12}
+                metric={metric === "tokens" ? "tokens" : "cost"}
+                selectedEnvironmentIds={selectedEnvironmentIds}
+                selectedEnvironments={shown?.environments ?? selectedEnvironments}
+                hiddenProviders={hiddenProviders}
+                loadingPartial={monthLoading.partial === true}
+                onSelectMonth={stepCalendarMonth}
+                onJumpToCurrentMonth={jumpToCurrentMonth}
+                onSetPrice={(model) => setPriceDialog({ model })}
+              />
             ) : (
               <UsageOverview
                 merged={merged}
@@ -591,7 +690,7 @@ export function UsagePage() {
           </WorkspacePageContainer>
         </ScrollArea>
       </div>
-      {showingLimits ? null : (
+      {showingLimits || isMonthView ? null : (
         <UsageModelDialogHost
           models={merged.models}
           environments={shown?.environments ?? selectedEnvironments}
@@ -601,7 +700,7 @@ export function UsagePage() {
             hours,
             resolution: shownHourly ? "hour" : "day",
             timeZone: shownWindow.timeZone,
-            referenceTime: shownWindow.untilTime,
+            referenceTime: chartReferenceTime,
             hour12,
           }}
           onSetPrice={(model) => setPriceDialog({ model })}
@@ -691,6 +790,7 @@ function UsageOverview({
     0,
   );
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
+  const hitRate = tokenCacheHitRate(merged);
 
   return (
     <div aria-busy={loadingPartial} className="flex flex-col gap-6">
@@ -842,7 +942,11 @@ function UsageOverview({
             hours={hours}
             hourly={merged.hourly}
             metric={metric}
-            referenceTime={shownWindow.untilTime}
+            referenceTime={
+              shownWindow.sinceDay === shownWindow.untilDay
+                ? shownWindow.sinceTime
+                : shownWindow.untilTime
+            }
             resolution={shownHourly ? "hour" : "day"}
             timeZone={shownWindow.timeZone}
             hour12={hour12}
@@ -854,7 +958,12 @@ function UsageOverview({
         <h2 className="text-sm font-medium text-foreground">
           <T>Totals</T>
         </h2>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 py-1 md:grid-cols-5">
+        <dl
+          className={cn(
+            "grid grid-cols-2 gap-x-6 gap-y-4 py-1",
+            metric === "tokens" ? "md:grid-cols-6" : "md:grid-cols-5",
+          )}
+        >
           <Metric
             loading={loadingPartial}
             label={gt`Processed tokens`}
@@ -875,6 +984,13 @@ function UsageOverview({
             label={gt({ context: "output tokens" })`Output`}
             value={formatTokens(merged.outputTokens, locale)}
           />
+          {metric === "tokens" ? (
+            <Metric
+              loading={loadingPartial}
+              label={gt`Cache hit rate`}
+              value={hitRate === null ? "-" : formatPercent(hitRate, undefined, locale)}
+            />
+          ) : null}
           <Metric
             loading={loadingPartial}
             label={gt`Cache savings`}

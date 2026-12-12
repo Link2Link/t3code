@@ -47,6 +47,8 @@ export interface DailyTotals {
   readonly day: string;
   readonly costUsd: number;
   readonly totalTokens: number;
+  readonly records?: number;
+  readonly unpricedRecords?: number;
   readonly byProvider: ReadonlyMap<UsageProviderKind, { costUsd: number; totalTokens: number }>;
 }
 
@@ -398,6 +400,8 @@ export function mergeUsage(
     {
       costUsd: number;
       totalTokens: number;
+      records: number;
+      unpricedRecords: number;
       byProvider: Map<UsageProviderKind, { costUsd: number; totalTokens: number }>;
     }
   >();
@@ -507,10 +511,14 @@ export function mergeUsage(
       const day = dailyAccumulator.get(bucket.day) ?? {
         costUsd: 0,
         totalTokens: 0,
+        records: 0,
+        unpricedRecords: 0,
         byProvider: new Map<UsageProviderKind, { costUsd: number; totalTokens: number }>(),
       };
       day.costUsd += bucket.costUsd;
       day.totalTokens += tokens;
+      day.records += bucket.records;
+      day.unpricedRecords += bucket.unpricedRecords;
       const dayProvider = day.byProvider.get(bucket.provider) ?? { costUsd: 0, totalTokens: 0 };
       dayProvider.costUsd += bucket.costUsd;
       dayProvider.totalTokens += tokens;
@@ -573,6 +581,8 @@ export function mergeUsage(
       day,
       costUsd: totals.costUsd,
       totalTokens: totals.totalTokens,
+      records: totals.records,
+      unpricedRecords: totals.unpricedRecords,
       byProvider: totals.byProvider,
     }))
     .sort((a, b) => a.day.localeCompare(b.day));

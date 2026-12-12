@@ -23174,5 +23174,70 @@
   "a1ba5780024c24e9": "Qwen Audio ASR handles silence itself.",
   "1ed0f96c1bdfb461": "Test dictation",
   "087a4104703af54c": "Alla",
-  "b706fb159dcb5475": "Anslutna miljöer"
+  "b706fb159dcb5475": "Anslutna miljöer",
+  "72d1c7bd9f9a10ec": "Föregående månad",
+  "8b20245acb50edfd": "Nästa månad",
+  "7ef10f3512c30750": "Motsvarande API-kostnad",
+  "2239c3cdca98e296": "USD · API-referensuppskattning",
+  "14aca2cc63993604": "Indatakostnad",
+  "7b7ac07f9c3d48e0": ["Inkl. cacheläsning · ", ["amount"]],
+  "ad30b1787b20439a": "Utdatakostnad",
+  "55458bea19e052f9": ["Toppdag · ", ["amount"]],
+  "5c77461d8dc89360": "Pristäckning",
+  "67800cb7295adf6d": [
+    ["priced"],
+    " / ",
+    ["total"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " active day"],
+        "other": [["formatted"], " active days"]
+      }
+    ]
+  ],
+  "0899e92869f142b6": "Totalt antal tokens",
+  "6640837f7c33647f": "Indata-tokens",
+  "29a652b423ceabaf": ["Cacheläsning · ", ["amount"]],
+  "e1cac7d66b715d7d": "Utdata-tokens",
+  "217254268247d286": ["Cachebesparing · ", ["amount"]],
+  "9064e4d7d19a2d66": "Aktiva dagar",
+  "a31b6b737fa2d971": [["date"], ": ", ["value"]],
+  "4dc585042a46a498": [
+    ["tokens"],
+    " ",
+    [
+      "n",
+      "plural",
+      {
+        "one": "token",
+        "other": "tokens"
+      }
+    ]
+  ],
+  "490db0455114707c": [["date"], " · Hourly processed tokens"],
+  "cae99082987ea1a2": [["date"], " · Hourly cost"],
+  "03d8a6150967e100": [["date"], " · Breakdown"],
+  "9f47b4e24a3e8dd0": "Denna månad",
+  "80a92481303e5589": "Daglig API-kostnad",
+  "0865bbac61ed7532": "Daglig användningskalender",
+  "d36eea1471a327ee": "Select a day for details · Darker cells mean higher cost · USD",
+  "b0258557ac812419": "Select a day for details · Darker cells mean higher usage",
+  "82cb8a40bf2ad4e8": "Some records unpriced",
+  "1e0d899464ed8550": "Mindre",
+  "191733cdbbea0571": "Mer",
+  "51ecdecacf17123c": "Periodsammanfattning",
+  "fb3594c0d64ee239": "Dagsdetaljer",
+  "95963280b057ef64": "Hela månaden",
+  "5b2452bd6e6a4568": "USD · API estimate",
+  "39ffb0b07b8604c8": "Processed tokens",
+  "c3c7eb127c273e3b": "Input / cache / output cost mix",
+  "222b239eb9aa0291": "Input / cache read / output token mix",
+  "1676b810eecb2b9a": "Matched prices only; estimate is partial.",
+  "60a713914435a769": "Tillbaka till hela månaden",
+  "ce9fc6f6047d41ab": "Denna månad",
+  "1adfdd96198cbffa": "Cacheträffprocent",
+  "e6080c1f9311c512": ["Cacheläsning · ", ["amount"], " · Träff ", ["rate"]]
 }

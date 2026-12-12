@@ -329,29 +329,165 @@ export function formatRelativeHourShort(
   return formatDateTimeShort(hourStart, timeZone, hour12, locale);
 }
 
+function resolveTimeZoneAndDayFormatter(requestedTimeZone?: string): {
+  readonly timeZone: string;
+  readonly format: Intl.DateTimeFormat;
+} {
+  let timeZone = requestedTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  try {
+    return {
+      timeZone,
+      format: new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }),
+    };
+  } catch {
+    timeZone = "UTC";
+    return {
+      timeZone,
+      format: new Intl.DateTimeFormat("en-CA", {
+        timeZone: "UTC",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }),
+    };
+  }
+}
+
+function zonedWallClockAsUtcMs(ms: number, format: Intl.DateTimeFormat): number {
+  let year = 0;
+  let month = 1;
+  let day = 1;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  for (const part of format.formatToParts(new Date(ms))) {
+    if (part.type === "year") year = Number.parseInt(part.value, 10);
+    else if (part.type === "month") month = Number.parseInt(part.value, 10);
+    else if (part.type === "day") day = Number.parseInt(part.value, 10);
+    else if (part.type === "hour") hour = Number.parseInt(part.value, 10);
+    else if (part.type === "minute") minute = Number.parseInt(part.value, 10);
+    else if (part.type === "second") second = Number.parseInt(part.value, 10);
+  }
+  return Date.UTC(year, month - 1, day, hour, minute, second);
+}
+
+function startOfLocalDayMs(
+  day: string,
+  dayFormat: Intl.DateTimeFormat,
+  partsFormat: Intl.DateTimeFormat,
+): number {
+  const [year = 0, month = 1, dayOfMonth = 1] = day
+    .split("-")
+    .map((part) => Number.parseInt(part, 10));
+  const targetWallUtc = Date.UTC(year, month - 1, dayOfMonth, 0, 0, 0);
+  const firstGuess =
+    targetWallUtc - (zonedWallClockAsUtcMs(targetWallUtc, partsFormat) - targetWallUtc);
+  const secondGuess = targetWallUtc - (zonedWallClockAsUtcMs(firstGuess, partsFormat) - firstGuess);
+  // If local midnight itself was skipped by spring-forward, secondGuess lands on the prior day;
+  // firstGuess is already the first existing instant of `day`.
+  return dayFormat.format(new Date(secondGuess)) < day ? firstGuess : secondGuess;
+}
+
+export function currentLocalDateParts(
+  now = new Date(),
+  requestedTimeZone?: string,
+): {
+  readonly timeZone: string;
+  readonly today: string;
+  readonly year: number;
+  readonly month: number;
+} {
+  const { timeZone, format } = resolveTimeZoneAndDayFormatter(requestedTimeZone);
+  const today = format.format(now);
+  const [year = 0, month = 1] = today.split("-").map((part) => Number.parseInt(part, 10));
+  return { timeZone, today, year, month: month - 1 };
+}
+
+export function makeDayWindow(day: string, requestedTimeZone?: string): UsageSummaryInput {
+  const { timeZone, format } = resolveTimeZoneAndDayFormatter(requestedTimeZone);
+  const [year = 0, month = 1, dayOfMonth = 1] = day
+    .split("-")
+    .map((part) => Number.parseInt(part, 10));
+  const nextDay = new Date(Date.UTC(year, month - 1, dayOfMonth + 1)).toISOString().slice(0, 10);
+  const partsFormat = dateTimeFormatter("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const sinceTimeMs = startOfLocalDayMs(day, format, partsFormat);
+  const untilTimeMs = startOfLocalDayMs(nextDay, format, partsFormat);
+  const targetDay = UsageDay.make(day);
+  return {
+    sinceDay: targetDay,
+    untilDay: targetDay,
+    timeZone,
+    resolution: "hour",
+    sinceTime: new Date(sinceTimeMs).toISOString(),
+    untilTime: new Date(untilTimeMs).toISOString(),
+  };
+}
+
+export function makeTodayWindow(now = new Date(), requestedTimeZone?: string): UsageSummaryInput {
+  const { timeZone, today } = currentLocalDateParts(now, requestedTimeZone);
+  return makeDayWindow(today, timeZone);
+}
+
+export function makeMonthWindow(
+  year: number,
+  monthIndex: number,
+  requestedTimeZone?: string,
+): UsageSummaryInput {
+  const { timeZone } = resolveTimeZoneAndDayFormatter(requestedTimeZone);
+  const normalized = new Date(Date.UTC(year, monthIndex, 1));
+  const resolvedYear = normalized.getUTCFullYear();
+  const resolvedMonth = normalized.getUTCMonth();
+  const lastDay = new Date(Date.UTC(resolvedYear, resolvedMonth + 1, 0)).getUTCDate();
+  const monthPrefix = `${resolvedYear}-${String(resolvedMonth + 1).padStart(2, "0")}`;
+  return {
+    sinceDay: UsageDay.make(`${monthPrefix}-01`),
+    untilDay: UsageDay.make(`${monthPrefix}-${String(lastDay).padStart(2, "0")}`),
+    timeZone,
+    resolution: "day",
+  };
+}
+
+/** Monday-first calendar cells for a month (`monthIndex` is 0-based). */
+export function buildMonthCalendar(year: number, monthIndex: number): readonly (string | null)[] {
+  const first = new Date(Date.UTC(year, monthIndex, 1));
+  const resolvedYear = first.getUTCFullYear();
+  const resolvedMonth = first.getUTCMonth();
+  const length = new Date(Date.UTC(resolvedYear, resolvedMonth + 1, 0)).getUTCDate();
+  const leading = (first.getUTCDay() + 6) % 7;
+  const monthPrefix = `${resolvedYear}-${String(resolvedMonth + 1).padStart(2, "0")}`;
+  const dates: (string | null)[] = Array.from({ length: leading }, () => null);
+  for (let day = 1; day <= length; day += 1) {
+    dates.push(`${monthPrefix}-${String(day).padStart(2, "0")}`);
+  }
+  while (dates.length % 7 !== 0) dates.push(null);
+  return dates;
+}
+
+export function calendarHeatLevel(value: number, peak: number): 0 | 1 | 2 | 3 | 4 | 5 {
+  if (value <= 0 || peak <= 0) return 0;
+  return Math.min(5, Math.max(1, Math.ceil(Math.sqrt(value / peak) * 5))) as 1 | 2 | 3 | 4 | 5;
+}
+
 export function makeWindow(
   days: number,
   now = new Date(),
   resolution: UsageResolution = "day",
 ): UsageSummaryInput {
-  let timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  let format: Intl.DateTimeFormat;
-  try {
-    format = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-  } catch {
-    timeZone = "UTC";
-    format = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "UTC",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-  }
+  const { timeZone, format } = resolveTimeZoneAndDayFormatter();
   const untilDay = format.format(now);
   if (resolution === "hour") {
     const untilTimeMs = Math.floor(now.getTime() / 60_000) * 60_000;

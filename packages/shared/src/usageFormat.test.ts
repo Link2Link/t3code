@@ -2,7 +2,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { UsageSource } from "@t3tools/contracts";
 
-import { formatTokens, makeWindow, usageSourceMessages } from "./usageFormat.ts";
+import {
+  buildMonthCalendar,
+  calendarHeatLevel,
+  enumerateHourStarts,
+  formatTokens,
+  makeDayWindow,
+  makeMonthWindow,
+  makeTodayWindow,
+  makeWindow,
+  usageSourceMessages,
+} from "./usageFormat.ts";
 
 function malformedSource(count: number, overrides: Partial<UsageSource> = {}): UsageSource {
   return {
@@ -59,5 +69,65 @@ describe("hourly usage formatting", () => {
     expect(window.resolution).toBe("hour");
     expect(window.sinceTime).toBe("2026-08-10T12:37:00.000Z");
     expect(window.untilTime).toBe("2026-08-11T12:37:00.000Z");
+  });
+
+  it("builds a full local calendar day from 00:00 to 24:00 for today", () => {
+    const shanghai = makeTodayWindow(new Date("2026-12-12T00:49:37.000Z"), "Asia/Shanghai");
+    expect(shanghai).toEqual({
+      sinceDay: "2026-12-12",
+      untilDay: "2026-12-12",
+      timeZone: "Asia/Shanghai",
+      resolution: "hour",
+      sinceTime: "2026-12-11T16:00:00.000Z",
+      untilTime: "2026-12-12T16:00:00.000Z",
+    });
+    expect(enumerateHourStarts(shanghai.sinceTime!, shanghai.untilTime!)).toHaveLength(24);
+
+    // DST spring-forward (23 hours) and fall-back (25 hours) in America/New_York.
+    const springForward = makeTodayWindow(new Date("2026-03-08T15:00:00.000Z"), "America/New_York");
+    expect(springForward.sinceDay).toBe("2026-03-08");
+    expect(springForward.untilDay).toBe("2026-03-08");
+    expect(springForward.sinceTime).toBe("2026-03-08T05:00:00.000Z");
+    expect(springForward.untilTime).toBe("2026-03-09T04:00:00.000Z");
+    expect(enumerateHourStarts(springForward.sinceTime!, springForward.untilTime!)).toHaveLength(
+      23,
+    );
+
+    const fallBack = makeTodayWindow(new Date("2026-11-01T15:00:00.000Z"), "America/New_York");
+    expect(fallBack.sinceDay).toBe("2026-11-01");
+    expect(fallBack.untilDay).toBe("2026-11-01");
+    expect(fallBack.sinceTime).toBe("2026-11-01T04:00:00.000Z");
+    expect(fallBack.untilTime).toBe("2026-11-02T05:00:00.000Z");
+    expect(enumerateHourStarts(fallBack.sinceTime!, fallBack.untilTime!)).toHaveLength(25);
+  });
+
+  it("builds a calendar month window, Monday-first grid, and heat levels", () => {
+    expect(makeMonthWindow(2026, 11, "Asia/Shanghai")).toEqual({
+      sinceDay: "2026-12-01",
+      untilDay: "2026-12-31",
+      timeZone: "Asia/Shanghai",
+      resolution: "day",
+    });
+    // Leap-year February.
+    expect(makeMonthWindow(2024, 1, "UTC")).toEqual({
+      sinceDay: "2024-02-01",
+      untilDay: "2024-02-29",
+      timeZone: "UTC",
+      resolution: "day",
+    });
+    // 2026-12-01 is a Tuesday -> 1 leading null in Monday-first calendar.
+    const dec2026 = buildMonthCalendar(2026, 11);
+    expect(dec2026[0]).toBeNull();
+    expect(dec2026[1]).toBe("2026-12-01");
+    expect(dec2026[31]).toBe("2026-12-31");
+    expect(dec2026.length % 7).toBe(0);
+
+    expect(calendarHeatLevel(0, 100)).toBe(0);
+    expect(calendarHeatLevel(1, 100)).toBe(1);
+    expect(calendarHeatLevel(100, 100)).toBe(5);
+
+    const specificDay = makeDayWindow("2026-12-03", "Asia/Shanghai");
+    expect(specificDay.sinceTime).toBe("2026-12-02T16:00:00.000Z");
+    expect(specificDay.untilTime).toBe("2026-12-03T16:00:00.000Z");
   });
 });

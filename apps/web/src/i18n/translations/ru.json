@@ -24818,5 +24818,70 @@
   "a1ba5780024c24e9": "Qwen Audio ASR handles silence itself.",
   "1ed0f96c1bdfb461": "Test dictation",
   "087a4104703af54c": "Все",
-  "b706fb159dcb5475": "Подключённые окружения"
+  "b706fb159dcb5475": "Подключённые окружения",
+  "72d1c7bd9f9a10ec": "Предыдущий месяц",
+  "8b20245acb50edfd": "Следующий месяц",
+  "7ef10f3512c30750": "Эквивалент стоимости API",
+  "2239c3cdca98e296": "USD · Справочная оценка API",
+  "14aca2cc63993604": "Стоимость ввода",
+  "7b7ac07f9c3d48e0": ["Включая чтение кэша · ", ["amount"]],
+  "ad30b1787b20439a": "Стоимость вывода",
+  "55458bea19e052f9": ["Пик за день · ", ["amount"]],
+  "5c77461d8dc89360": "Покрытие тарифами",
+  "67800cb7295adf6d": [
+    ["priced"],
+    " / ",
+    ["total"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " active day"],
+        "other": [["formatted"], " active days"]
+      }
+    ]
+  ],
+  "0899e92869f142b6": "Всего токенов",
+  "6640837f7c33647f": "Входные токены",
+  "29a652b423ceabaf": ["Чтение кэша · ", ["amount"]],
+  "e1cac7d66b715d7d": "Выходные токены",
+  "217254268247d286": ["Экономия кэша · ", ["amount"]],
+  "9064e4d7d19a2d66": "Активных дней",
+  "a31b6b737fa2d971": [["date"], ": ", ["value"]],
+  "4dc585042a46a498": [
+    ["tokens"],
+    " ",
+    [
+      "n",
+      "plural",
+      {
+        "one": "token",
+        "other": "tokens"
+      }
+    ]
+  ],
+  "490db0455114707c": [["date"], " · Hourly processed tokens"],
+  "cae99082987ea1a2": [["date"], " · Hourly cost"],
+  "03d8a6150967e100": [["date"], " · Breakdown"],
+  "9f47b4e24a3e8dd0": "Этот месяц",
+  "80a92481303e5589": "Дневная стоимость API",
+  "0865bbac61ed7532": "Календарь расхода по дням",
+  "d36eea1471a327ee": "Select a day for details · Darker cells mean higher cost · USD",
+  "b0258557ac812419": "Select a day for details · Darker cells mean higher usage",
+  "82cb8a40bf2ad4e8": "Some records unpriced",
+  "1e0d899464ed8550": "Меньше",
+  "191733cdbbea0571": "Больше",
+  "51ecdecacf17123c": "Сводка за период",
+  "fb3594c0d64ee239": "Подробности за день",
+  "95963280b057ef64": "Весь месяц",
+  "5b2452bd6e6a4568": "USD · API estimate",
+  "39ffb0b07b8604c8": "Processed tokens",
+  "c3c7eb127c273e3b": "Input / cache / output cost mix",
+  "222b239eb9aa0291": "Input / cache read / output token mix",
+  "1676b810eecb2b9a": "Matched prices only; estimate is partial.",
+  "60a713914435a769": "Назад ко всему месяцу",
+  "ce9fc6f6047d41ab": "Этот месяц",
+  "1adfdd96198cbffa": "Попадание в кэш",
+  "e6080c1f9311c512": ["Чтение кэша · ", ["amount"], " · Попадание ", ["rate"]]
 }

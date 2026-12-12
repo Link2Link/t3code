@@ -23440,5 +23440,70 @@
   "a1ba5780024c24e9": "Qwen Audio ASR handles silence itself.",
   "1ed0f96c1bdfb461": "Test dictation",
   "087a4104703af54c": "Tous",
-  "b706fb159dcb5475": "Environnements connectés"
+  "b706fb159dcb5475": "Environnements connectés",
+  "72d1c7bd9f9a10ec": "Mois précédent",
+  "8b20245acb50edfd": "Mois suivant",
+  "7ef10f3512c30750": "Coût API équivalent",
+  "2239c3cdca98e296": "USD · Estimation API de référence",
+  "14aca2cc63993604": "Coût d’entrée",
+  "7b7ac07f9c3d48e0": ["Lecture du cache incluse · ", ["amount"]],
+  "ad30b1787b20439a": "Coût de sortie",
+  "55458bea19e052f9": ["Pic journalier · ", ["amount"]],
+  "5c77461d8dc89360": "Couverture tarifaire",
+  "67800cb7295adf6d": [
+    ["priced"],
+    " / ",
+    ["total"],
+    " · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " jour actif"],
+        "other": [["formatted"], " jours actifs"]
+      }
+    ]
+  ],
+  "0899e92869f142b6": "Total des tokens",
+  "6640837f7c33647f": "Tokens d’entrée",
+  "29a652b423ceabaf": ["Lecture du cache · ", ["amount"]],
+  "e1cac7d66b715d7d": "Tokens de sortie",
+  "217254268247d286": ["Économies de cache · ", ["amount"]],
+  "9064e4d7d19a2d66": "Jours actifs",
+  "a31b6b737fa2d971": [["date"], ": ", ["value"]],
+  "4dc585042a46a498": [
+    ["tokens"],
+    " ",
+    [
+      "n",
+      "plural",
+      {
+        "one": "token",
+        "other": "tokens"
+      }
+    ]
+  ],
+  "490db0455114707c": [["date"], " · Tokens traités par heure"],
+  "cae99082987ea1a2": [["date"], " · Coût horaire"],
+  "03d8a6150967e100": [["date"], " · Détail"],
+  "9f47b4e24a3e8dd0": "Ce mois-ci",
+  "80a92481303e5589": "Coût API quotidien",
+  "0865bbac61ed7532": "Calendrier d’utilisation quotidien",
+  "d36eea1471a327ee": "Cliquez sur un jour pour les détails · Plus foncé = coût plus élevé · USD",
+  "b0258557ac812419": "Cliquez sur un jour pour les détails · Plus foncé = utilisation plus élevée",
+  "82cb8a40bf2ad4e8": "Certains enregistrements sans tarif",
+  "1e0d899464ed8550": "Moins",
+  "191733cdbbea0571": "Plus",
+  "51ecdecacf17123c": "Résumé de la période",
+  "fb3594c0d64ee239": "Détails du jour",
+  "95963280b057ef64": "Mois entier",
+  "5b2452bd6e6a4568": "USD · Estimation API",
+  "39ffb0b07b8604c8": "Tokens traités",
+  "c3c7eb127c273e3b": "Répartition du coût : entrée / cache / sortie",
+  "222b239eb9aa0291": "Répartition des tokens : entrée / cache / sortie",
+  "1676b810eecb2b9a": "Tarifs correspondants uniquement ; estimation partielle.",
+  "60a713914435a769": "Retour au mois entier",
+  "ce9fc6f6047d41ab": "Ce mois-ci",
+  "1adfdd96198cbffa": "Taux de succès du cache",
+  "e6080c1f9311c512": ["Lecture du cache · ", ["amount"], " · Succès ", ["rate"]]
 }
