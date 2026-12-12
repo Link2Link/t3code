@@ -180,6 +180,8 @@ describe("DesktopClientSettings", () => {
         assert.isTrue(Option.isSome(persisted));
         if (Option.isSome(persisted)) {
           assert.equal(persisted.value.timestampFormat, "12-hour");
+          assert.equal(persisted.value.mathRenderingEnabled, true);
+          assert.equal(persisted.value.persistComposerContextStrip, true);
         }
       }),
     ),

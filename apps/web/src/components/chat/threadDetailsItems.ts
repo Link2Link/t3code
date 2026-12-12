@@ -5,11 +5,11 @@ import { msg } from "gt-react";
 // Ids are stored in client settings, so never rename one.
 export const THREAD_DETAILS_ITEMS = [
   { id: "environment", label: msg("Environment and worktree"), defaultVisible: true },
-  { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
-  { id: "scripts", label: msg("Project scripts"), defaultVisible: true },
-  { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
-  { id: "gitActions", label: msg("Git actions"), defaultVisible: true },
-  { id: "repositories", label: msg("Repositories"), defaultVisible: true },
+  { id: "openIn", label: msg("Open in editor"), defaultVisible: false },
+  { id: "scripts", label: msg("Project scripts"), defaultVisible: false },
+  { id: "branch", label: msg("Branch and pull request"), defaultVisible: false },
+  { id: "gitActions", label: msg("Git actions"), defaultVisible: false },
+  { id: "repositories", label: msg("Repositories"), defaultVisible: false },
   {
     id: "changes",
     label: msg({ context: "thread details item: version control changes" })`Changes`,
@@ -28,12 +28,12 @@ export const THREAD_DETAILS_ITEMS = [
   },
   { id: "sideChats", label: msg("Side chats"), defaultVisible: true },
   { id: "tasks", label: msg("Agent tasks"), defaultVisible: false },
-  { id: "usage", label: msg("Usage limits"), defaultVisible: false },
-  { id: "context", label: msg("Context window"), defaultVisible: false },
+  { id: "usage", label: msg("Usage limits"), defaultVisible: true },
+  { id: "context", label: msg("Context window"), defaultVisible: true },
   {
     id: "machineLoad",
     label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
-    defaultVisible: false,
+    defaultVisible: true,
   },
 ] as const;
 
@@ -46,10 +46,10 @@ type ThreadDetailsItemSettings = Pick<
   "threadDetailsItems" | "threadDetailsUsageEnabled"
 >;
 
-// People who turned on the retired Labs toggle keep Usage and Context until they change them here.
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
-  if (item.id === "usage" || item.id === "context") return settings.threadDetailsUsageEnabled;
-  if (item.id === "repositories") return settings.threadDetailsItems.gitActions ?? true;
+  if (item.id === "repositories") {
+    return settings.threadDetailsItems.gitActions ?? item.defaultVisible;
+  }
   return item.defaultVisible;
 }
 
@@ -73,7 +73,7 @@ export function setThreadDetailsItem(
   const { [item.id]: _previous, ...rest } = settings.threadDetailsItems;
   const next = visible === defaultVisible(item, settings) ? rest : { ...rest, [item.id]: visible };
   return item.id === "gitActions" && rest.repositories === undefined
-    ? { ...next, repositories: settings.threadDetailsItems.gitActions ?? true }
+    ? { ...next, repositories: settings.threadDetailsItems.gitActions ?? false }
     : next;
 }
 

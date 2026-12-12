@@ -15,28 +15,36 @@ describe("thread details items", () => {
       items: { usage: false, repositories: false },
       usage: false,
       context: true,
-      gitActions: true,
+      machineLoad: true,
+      gitActions: false,
+      openIn: false,
     },
     {
       legacy: false,
-      items: { usage: true, retired: false, gitActions: false },
-      usage: true,
-      context: false,
-      gitActions: false,
+      items: { usage: false, retired: false, gitActions: true, openIn: true },
+      usage: false,
+      context: true,
+      machineLoad: true,
+      gitActions: true,
+      openIn: true,
     },
-  ])("resolves Usage and Context from overrides and the retired Labs flag: %o", (row) => {
+  ])("resolves visibility from defaults and per-item overrides: %o", (row) => {
     const visibility = resolveThreadDetailsVisibility({
       threadDetailsItems: row.items,
       threadDetailsUsageEnabled: row.legacy,
     });
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
+    expect(visibility.machineLoad).toBe(row.machineLoad);
     expect(visibility.servers).toBe(true);
     expect(visibility.gitActions).toBe(row.gitActions);
-    expect(visibility.repositories).toBe(false);
+    expect(visibility.openIn).toBe(row.openIn);
+    expect(visibility.scripts).toBe(false);
+    expect(visibility.branch).toBe(false);
+    expect(visibility.repositories).toBe(row.items.repositories ?? row.gitActions);
   });
 
-  it.each([{}, { gitActions: false }])(
+  it.each([{}, { gitActions: true }])(
     "keeps Repositories where it was when Git actions changes: %o",
     (items) => {
       const settings = { threadDetailsItems: items, threadDetailsUsageEnabled: false };

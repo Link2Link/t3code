@@ -22,6 +22,7 @@ import {
 } from "../SidebarStageBackdrop";
 import { useCustomThemes } from "../../hooks/useCustomThemes";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { DEFAULT_WEB_CLIENT_SETTINGS } from "~/clientSettingsDefaults";
 import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -381,12 +382,12 @@ export function AppearanceSettingsPanel() {
           {...searchableSetting("math-rendering")}
           description={gt`Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.`}
           resetAction={
-            settings.mathRenderingEnabled !== DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled ? (
+            settings.mathRenderingEnabled !== DEFAULT_WEB_CLIENT_SETTINGS.mathRenderingEnabled ? (
               <SettingResetButton
                 ariaLabel={gt`Reset math rendering to default`}
                 onClick={() =>
                   updateSettings({
-                    mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
+                    mathRenderingEnabled: DEFAULT_WEB_CLIENT_SETTINGS.mathRenderingEnabled,
                   })
                 }
               />
@@ -507,13 +508,13 @@ export function AppearanceSettingsPanel() {
             description={gt`Keep branch and worktree controls below the composer after a thread starts.`}
             resetAction={
               settings.persistComposerContextStrip !==
-              DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip ? (
+              DEFAULT_WEB_CLIENT_SETTINGS.persistComposerContextStrip ? (
                 <SettingResetButton
                   ariaLabel={gt`Reset composer context to default`}
                   onClick={() =>
                     updateSettings({
                       persistComposerContextStrip:
-                        DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
+                        DEFAULT_WEB_CLIENT_SETTINGS.persistComposerContextStrip,
                     })
                   }
                 />

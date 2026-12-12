@@ -1,5 +1,6 @@
-import { ClientSettingsSchema, type ClientSettings } from "@t3tools/contracts";
+import type { ClientSettings } from "@t3tools/contracts";
 
+import { WebClientSettingsSchema } from "./clientSettingsDefaults";
 import { getLocalStorageItem, setLocalStorageItem } from "./hooks/useLocalStorage";
 
 const CLIENT_SETTINGS_STORAGE_KEY = "t3code:client-settings:v1";
@@ -13,7 +14,7 @@ export function readBrowserClientSettings(): ClientSettings | null {
     return null;
   }
 
-  return getLocalStorageItem(CLIENT_SETTINGS_STORAGE_KEY, ClientSettingsSchema);
+  return getLocalStorageItem(CLIENT_SETTINGS_STORAGE_KEY, WebClientSettingsSchema);
 }
 
 export function writeBrowserClientSettings(settings: ClientSettings): void {
@@ -21,7 +22,7 @@ export function writeBrowserClientSettings(settings: ClientSettings): void {
     return;
   }
 
-  setLocalStorageItem(CLIENT_SETTINGS_STORAGE_KEY, settings, ClientSettingsSchema);
+  setLocalStorageItem(CLIENT_SETTINGS_STORAGE_KEY, settings, WebClientSettingsSchema);
 }
 
 /** Storage events fire only for other tabs' writes; a null key means storage was cleared. */
