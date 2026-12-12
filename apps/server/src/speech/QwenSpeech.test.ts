@@ -1,11 +1,9 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { it } from "@effect/vitest";
 import {
-  DEFAULT_SERVER_SETTINGS,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   QwenSpeechError,
   type ServerSettings,
-  type ServerSettingsPatch,
 } from "@t3tools/contracts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -33,39 +31,17 @@ function makeSettingsLayer(
     readonly cloudSpeechCredentials?: Partial<ServerSettings["cloudSpeechCredentials"]>;
   } = {},
 ) {
-  let current: ServerSettings = {
-    ...DEFAULT_SERVER_SETTINGS,
-    ...initial,
-    cloudSpeechCredentials: {
-      ...DEFAULT_SERVER_SETTINGS.cloudSpeechCredentials,
-      ...initial.cloudSpeechCredentials,
-    },
-  };
-  return Layer.mock(ServerSettingsService.ServerSettingsService)({
-    getSettings: Effect.sync(() => current),
-    updateSettings: (patch: ServerSettingsPatch) =>
-      Effect.sync(() => {
-        current = {
-          ...current,
-          ...(patch.qwenSpeechRegion !== undefined
-            ? { qwenSpeechRegion: patch.qwenSpeechRegion }
-            : {}),
-          ...(patch.qwenSpeechWorkspaceId !== undefined
-            ? { qwenSpeechWorkspaceId: patch.qwenSpeechWorkspaceId }
-            : {}),
-          cloudSpeechCredentials: {
-            ...current.cloudSpeechCredentials,
-            ...patch.cloudSpeechCredentials,
-          },
-        };
-        return current;
-      }),
-  });
+  return ServerSettingsService.ServerSettingsService.layerTest(initial);
 }
 
-const secretResolverLayer = Layer.mock(SecretResolver.SecretResolver)({
-  invalidate: () => Effect.void,
-});
+const secretResolverLayer = Layer.succeed(
+  SecretResolver.SecretResolver,
+  SecretResolver.SecretResolver.of({
+    read: (references) => Effect.succeed(references.map(() => undefined)),
+    invalidate: () => Effect.void,
+    label: (provider) => Effect.succeed(provider),
+  }),
+);
 
 describe("QwenSpeech endpoints and protocol helpers", () => {
   it("resolves default and workspace-scoped regional DashScope endpoints", () => {

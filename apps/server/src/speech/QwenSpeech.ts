@@ -29,12 +29,19 @@ import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { applySpeechAliases, speechRecognitionWords } from "./customWords.ts";
 import {
+  decodeStreamPcm16,
   float32ToInt16Pcm,
   joinUtteranceSegments,
   makeHandshakeCaptureDispatcher,
 } from "./DoubaoSpeech.ts";
 import { removeSpeechFillerWords } from "./fillerWords.ts";
-import { decodeSpeechPcm, SpeechInvalidAudioError } from "./SpeechService.ts";
+import {
+  decodeSpeechPcm,
+  SpeechInvalidAudioError,
+  type SpeechStreamWire,
+} from "./SpeechService.ts";
+
+const isSpeechInvalidAudioError = Schema.is(SpeechInvalidAudioError);
 
 export const QWEN_STREAM_MODEL = "qwen-audio-3.1-asr-flash-streaming";
 export const QWEN_HTTP_MODEL = "qwen-audio-3.1-asr-flash";
@@ -315,7 +322,7 @@ function openQwenWebSocket(url: string, apiKey: string): Promise<Undici.WebSocke
     });
     ws.binaryType = "arraybuffer";
     let settled = false;
-    // @effect-diagnostics-next-line globalTimers:off - imperative WebSocket handshake deadline is cleared on settle.
+    // oxlint-disable-next-line effecttsgo/global-timers -- imperative WebSocket handshake deadline is cleared on settle.
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -360,7 +367,7 @@ function openQwenWebSocket(url: string, apiKey: string): Promise<Undici.WebSocke
 function waitForTaskStarted(ws: Undici.WebSocket): Promise<void> {
   return new Promise((resolve, reject) => {
     let settled = false;
-    // @effect-diagnostics-next-line globalTimers:off - imperative task-started deadline is cleared on settle.
+    // oxlint-disable-next-line effecttsgo/global-timers -- imperative task-started deadline is cleared on settle.
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -425,6 +432,7 @@ export class QwenSpeech extends Context.Service<
     ) => Effect.Effect<void, ServerSettingsError>;
     readonly startStream: (
       options: SpeechTranscriptionOptions,
+      wire?: SpeechStreamWire,
     ) => Effect.Effect<QwenSpeechStream, QwenSpeechError | ServerSettingsError, Scope.Scope>;
     readonly transcribe: (
       pcm: Uint8Array,
@@ -509,7 +517,10 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
 
       const startStream = Effect.fn("QwenSpeech.startStream")(function* (
         options: SpeechTranscriptionOptions,
+        wire?: SpeechStreamWire,
       ) {
+        const audioEncoding = wire?.audioEncoding ?? "float32";
+        const partialText = wire?.partialText ?? true;
         const { key, endpoints } = yield* resolveCredential();
         const taskId = yield* nextTaskId;
         const ws = yield* Effect.tryPromise({
@@ -647,19 +658,20 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
                 message: "Speech stream audio limit exceeded.",
               });
             }
-            const samples = yield* Effect.try({
-              try: () => decodeSpeechPcm(bytes),
-              catch: () =>
-                new SpeechInvalidAudioError({
-                  byteLength: bytes.byteLength,
-                  message: "Invalid PCM audio.",
-                }),
+            const pcm16 = yield* Effect.try({
+              try: () => decodeStreamPcm16(bytes, audioEncoding),
+              catch: (cause) =>
+                isSpeechInvalidAudioError(cause)
+                  ? cause
+                  : new SpeechInvalidAudioError({
+                      byteLength: bytes.byteLength,
+                      message: "Invalid PCM audio.",
+                    }),
             });
             if (terminalError) return yield* terminalError;
             if (finished || closed || ws.readyState !== ws.OPEN) {
               return yield* new QwenSpeechError({ reason: "unavailable" });
             }
-            const pcm16 = float32ToInt16Pcm(samples);
             yield* Effect.try({
               try: () => {
                 for (
@@ -677,7 +689,7 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
               },
               catch: (cause) => new QwenSpeechError({ reason: "unavailable", cause }),
             });
-            const text = dirty ? latestPreview : null;
+            const text = partialText && dirty ? latestPreview : null;
             dirty = false;
             return { revision, text };
           }),
@@ -689,7 +701,7 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
             return yield* Effect.tryPromise({
               try: () =>
                 new Promise<string>((resolve, reject) => {
-                  // @effect-diagnostics-next-line globalTimers:off - imperative finalize deadline is cleared on settle.
+                  // oxlint-disable-next-line effecttsgo/global-timers -- imperative finalize deadline is cleared on settle.
                   const timer = setTimeout(() => {
                     reject(new QwenSpeechError({ reason: "unavailable" }));
                   }, FINISH_TIMEOUT_MS);

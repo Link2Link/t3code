@@ -1,11 +1,9 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { it } from "@effect/vitest";
 import {
-  DEFAULT_SERVER_SETTINGS,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   DoubaoSpeechError,
   type ServerSettings,
-  type ServerSettingsPatch,
 } from "@t3tools/contracts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -69,36 +67,17 @@ function makeSettingsLayer(
     readonly cloudSpeechCredentials?: Partial<ServerSettings["cloudSpeechCredentials"]>;
   } = {},
 ) {
-  let current: ServerSettings = {
-    ...DEFAULT_SERVER_SETTINGS,
-    ...initial,
-    cloudSpeechCredentials: {
-      ...DEFAULT_SERVER_SETTINGS.cloudSpeechCredentials,
-      ...initial.cloudSpeechCredentials,
-    },
-  };
-  return Layer.mock(ServerSettingsService.ServerSettingsService)({
-    getSettings: Effect.sync(() => current),
-    updateSettings: (patch: ServerSettingsPatch) =>
-      Effect.sync(() => {
-        current = {
-          ...current,
-          ...(patch.doubaoSpeechResourceId !== undefined
-            ? { doubaoSpeechResourceId: patch.doubaoSpeechResourceId }
-            : {}),
-          cloudSpeechCredentials: {
-            ...current.cloudSpeechCredentials,
-            ...patch.cloudSpeechCredentials,
-          },
-        };
-        return current;
-      }),
-  });
+  return ServerSettingsService.ServerSettingsService.layerTest(initial);
 }
 
-const secretResolverLayer = Layer.mock(SecretResolver.SecretResolver)({
-  invalidate: () => Effect.void,
-});
+const secretResolverLayer = Layer.succeed(
+  SecretResolver.SecretResolver,
+  SecretResolver.SecretResolver.of({
+    read: (references) => Effect.succeed(references.map(() => undefined)),
+    invalidate: () => Effect.void,
+    label: (provider) => Effect.succeed(provider),
+  }),
+);
 
 describe("DoubaoSpeech SAUC v3 codec", () => {
   it("encodes full client request and negative-sequence last audio packet per official protocol", () => {
@@ -164,6 +143,26 @@ describe("DoubaoSpeech SAUC v3 codec", () => {
       tentative: "明天",
       fullText: "今天天气真不错。明天",
     });
+  });
+
+  it("passes pcm16 stream chunks through without conversion and rejects odd-length pcm16", () => {
+    const raw = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
+    expect(DoubaoSpeech.decodeStreamPcm16(raw, "pcm16")).toBe(raw);
+    expect(() =>
+      DoubaoSpeech.decodeStreamPcm16(new Uint8Array([0x01, 0x02, 0x03]), "pcm16"),
+    ).toThrow();
+    const float32 = new Float32Array([0, 0.5]);
+    const converted = DoubaoSpeech.decodeStreamPcm16(
+      new Uint8Array(float32.buffer, float32.byteOffset, float32.byteLength),
+      "float32",
+    );
+    expect(converted.byteLength).toBe(4);
+    expect(
+      new DataView(converted.buffer, converted.byteOffset, converted.byteLength).getInt16(0, true),
+    ).toBe(0);
+    expect(
+      new DataView(converted.buffer, converted.byteOffset, converted.byteLength).getInt16(2, true),
+    ).toBe(16384);
   });
 });
 

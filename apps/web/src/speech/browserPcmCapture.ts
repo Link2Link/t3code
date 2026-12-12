@@ -23,7 +23,6 @@ export function createBrowserPcmCapture(
     readonly getMicrophoneId: () => string | Promise<string>;
     readonly onLevel: (level: number) => void;
     readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
-    readonly chunkSamples?: number | undefined;
   },
   prepare: (
     options: VoiceTranscriptionOptions,
@@ -98,10 +97,7 @@ export function createBrowserPcmCapture(
         audioContext = context;
         await context.audioWorklet.addModule(workletUrl);
         captureSignal.throwIfAborted();
-        const node = new AudioWorkletNode(context, "t3-pcm-capture", {
-          channelCount: 1,
-          ...(input.chunkSamples ? { processorOptions: { chunkSamples: input.chunkSamples } } : {}),
-        });
+        const node = new AudioWorkletNode(context, "t3-pcm-capture", { channelCount: 1 });
         worklet = node;
         node.port.onmessage = ({
           data,

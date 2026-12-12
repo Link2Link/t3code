@@ -9,6 +9,7 @@ import {
   type DoubaoSpeechConfigUpdate,
   type DoubaoSpeechResourceId,
   type ServerSettingsError,
+  type SpeechAudioEncoding,
   type SpeechStreamText,
   type SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
@@ -28,7 +29,11 @@ import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { applySpeechAliases, speechRecognitionWords } from "./customWords.ts";
 import { removeSpeechFillerWords } from "./fillerWords.ts";
-import { decodeSpeechPcm, SpeechInvalidAudioError } from "./SpeechService.ts";
+import {
+  decodeSpeechPcm,
+  SpeechInvalidAudioError,
+  type SpeechStreamWire,
+} from "./SpeechService.ts";
 
 const DOUBAO_STREAM_ENDPOINT = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async";
 const DOUBAO_NOSTREAM_ENDPOINT = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_nostream";
@@ -98,6 +103,25 @@ export function float32ToInt16Pcm(samples: Float32Array): Uint8Array {
     out.writeInt16LE(Math.round(sample * (sample < 0 ? 32768 : 32767)), i * 2);
   }
   return out;
+}
+
+const isSpeechInvalidAudioError = Schema.is(SpeechInvalidAudioError);
+
+/** Validates a stream audio chunk and returns signed 16-bit little-endian PCM. */
+export function decodeStreamPcm16(
+  bytes: Uint8Array,
+  audioEncoding: SpeechAudioEncoding = "float32",
+): Uint8Array {
+  if (audioEncoding === "pcm16") {
+    if (bytes.byteLength === 0 || bytes.byteLength % Int16Array.BYTES_PER_ELEMENT !== 0) {
+      throw new SpeechInvalidAudioError({
+        byteLength: bytes.byteLength,
+        message: "audio must be 16 kHz mono PCM16",
+      });
+    }
+    return bytes;
+  }
+  return float32ToInt16Pcm(decodeSpeechPcm(bytes));
 }
 
 function buildDoubaoFrame(
@@ -447,7 +471,7 @@ function openDoubaoWebSocket(
     });
     ws.binaryType = "arraybuffer";
     let settled = false;
-    // @effect-diagnostics-next-line globalTimers:off - imperative WebSocket handshake deadline is cleared on settle.
+    // oxlint-disable-next-line effecttsgo/global-timers -- imperative WebSocket handshake deadline is cleared on settle.
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -492,7 +516,7 @@ function openDoubaoWebSocket(
 async function waitForInitAck(ws: Undici.WebSocket): Promise<void> {
   return new Promise((resolve, reject) => {
     let settled = false;
-    // @effect-diagnostics-next-line globalTimers:off - imperative WebSocket init-ack deadline is cleared on settle.
+    // oxlint-disable-next-line effecttsgo/global-timers -- imperative WebSocket init-ack deadline is cleared on settle.
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -559,6 +583,7 @@ export class DoubaoSpeech extends Context.Service<
     ) => Effect.Effect<void, ServerSettingsError>;
     readonly startStream: (
       options: SpeechTranscriptionOptions,
+      wire?: SpeechStreamWire,
     ) => Effect.Effect<DoubaoSpeechStream, DoubaoSpeechError | ServerSettingsError, Scope.Scope>;
     readonly transcribe: (
       pcm: Uint8Array,
@@ -636,7 +661,10 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
 
       const startStream = Effect.fn("DoubaoSpeech.startStream")(function* (
         options: SpeechTranscriptionOptions,
+        wire?: SpeechStreamWire,
       ) {
+        const audioEncoding = wire?.audioEncoding ?? "float32";
+        const partialText = wire?.partialText ?? true;
         const { key, resourceId } = yield* resolveCredential();
         const requestId = yield* nextRequestId;
         const { ws } = yield* Effect.tryPromise({
@@ -787,19 +815,20 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
                 message: "Speech stream audio limit exceeded.",
               });
             }
-            const samples = yield* Effect.try({
-              try: () => decodeSpeechPcm(bytes),
-              catch: () =>
-                new SpeechInvalidAudioError({
-                  byteLength: bytes.byteLength,
-                  message: "Invalid PCM audio.",
-                }),
+            const pcm16 = yield* Effect.try({
+              try: () => decodeStreamPcm16(bytes, audioEncoding),
+              catch: (cause) =>
+                isSpeechInvalidAudioError(cause)
+                  ? cause
+                  : new SpeechInvalidAudioError({
+                      byteLength: bytes.byteLength,
+                      message: "Invalid PCM audio.",
+                    }),
             });
             if (terminalError) return yield* terminalError;
             if (finished || closed || ws.readyState !== ws.OPEN) {
               return yield* new DoubaoSpeechError({ reason: "unavailable" });
             }
-            const pcm16 = float32ToInt16Pcm(samples);
             yield* Effect.try({
               try: () => {
                 for (
@@ -816,7 +845,7 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
               },
               catch: (cause) => new DoubaoSpeechError({ reason: "unavailable", cause }),
             });
-            const text = dirty ? latestPreview : null;
+            const text = partialText && dirty ? latestPreview : null;
             dirty = false;
             return { revision, text };
           }),
@@ -828,7 +857,7 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
             return yield* Effect.tryPromise({
               try: () =>
                 new Promise<string>((resolve, reject) => {
-                  // @effect-diagnostics-next-line globalTimers:off - imperative finalize deadline is cleared on settle.
+                  // oxlint-disable-next-line effecttsgo/global-timers -- imperative finalize deadline is cleared on settle.
                   const timer = setTimeout(() => {
                     reject(new DoubaoSpeechError({ reason: "unavailable" }));
                   }, FINISH_TIMEOUT_MS);
@@ -911,7 +940,7 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
             const result = new Promise<string>((resolve, reject) => {
               let lastFullText = "";
               let settled = false;
-              // @effect-diagnostics-next-line globalTimers:off - imperative batch-transcription deadline is cleared on settle.
+              // oxlint-disable-next-line effecttsgo/global-timers -- imperative batch-transcription deadline is cleared on settle.
               const timer = setTimeout(() => {
                 if (settled) return;
                 settled = true;

@@ -52,6 +52,7 @@ export type SpeechStreamHandle = {
 export type SpeechStreamProvider = {
   readonly startStream: (
     options: SpeechTranscriptionOptions,
+    wire?: SpeechService.SpeechStreamWire,
   ) => Effect.Effect<SpeechStreamHandle, SpeechStreamError, Scope.Scope>;
 };
 
@@ -80,7 +81,12 @@ export const runSpeechSocket = Effect.fn("speech.runSocket")(function* (
         const command = yield* decodeCommand(data);
         if (command.type === "start") {
           if (stream) return yield* fail("Speech stream already started.");
-          stream = yield* speech.startStream(command.options).pipe(Scope.provide(scope));
+          stream = yield* speech
+            .startStream(command.options, {
+              audioEncoding: command.audioEncoding,
+              partialText: command.partialText,
+            })
+            .pipe(Scope.provide(scope));
           yield* send({ type: "ready" });
           return;
         }
