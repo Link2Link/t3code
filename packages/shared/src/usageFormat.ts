@@ -229,6 +229,45 @@ export function enumerateHourStarts(sinceTime: string, untilTime: string): reado
   return starts;
 }
 
+export interface HourlyNowCutoff {
+  /** Number of started hour buckets (`0..hours.length`). */
+  readonly startedCount: number;
+  /** Position of `nowMs` across the axis (`0..1`). */
+  readonly fraction: number;
+  /** True when `nowMs` falls inside `[hours[0], hours[last])` and should show a marker. */
+  readonly showMarker: boolean;
+}
+
+export function resolveHourlyNowCutoff(
+  hours: readonly string[],
+  nowMs: number,
+): HourlyNowCutoff | null {
+  if (hours.length < 2 || !Number.isFinite(nowMs)) return null;
+  const hourMs = hours.map((hour) => Date.parse(hour));
+  if (hourMs.some((ms) => Number.isNaN(ms))) return null;
+  const firstMs = hourMs[0]!;
+  const lastMs = hourMs[hourMs.length - 1]!;
+  if (nowMs >= lastMs) return null;
+  if (nowMs < firstMs) {
+    return { startedCount: 0, fraction: 0, showMarker: false };
+  }
+
+  let currentIndex = 0;
+  for (let index = 1; index < hourMs.length; index += 1) {
+    if (hourMs[index]! <= nowMs) currentIndex = index;
+    else break;
+  }
+  const startMs = hourMs[currentIndex]!;
+  const nextMs = hourMs[currentIndex + 1]!;
+  const span = nextMs - startMs;
+  const offset = span > 0 ? Math.min(1, Math.max(0, (nowMs - startMs) / span)) : 0;
+  return {
+    startedCount: currentIndex + 1,
+    fraction: (currentIndex + offset) / (hours.length - 1),
+    showMarker: true,
+  };
+}
+
 function hourOptions(hour12: boolean): Intl.DateTimeFormatOptions {
   return hour12 ? { hour: "numeric", hour12: true } : { hour: "2-digit", hourCycle: "h23" };
 }
@@ -280,6 +319,23 @@ export function formatHourShort(
     timeZoneName: "short",
   });
   return formatHour(zonedHourFormat, instant, hour12);
+}
+
+export function formatClockTimeShort(
+  instant: number | string,
+  timeZone?: string,
+  hour12 = true,
+  locale?: string,
+): string {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return String(instant);
+  const formatter = dateTimeFormatter(formatLocale(locale), {
+    ...(timeZone === undefined ? {} : { timeZone }),
+    ...(hour12
+      ? { hour: "numeric", minute: "2-digit", hour12: true }
+      : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+  });
+  return formatter.format(date);
 }
 
 export function formatDateTimeShort(

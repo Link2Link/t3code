@@ -23703,5 +23703,6 @@
   "60a713914435a769": "Retour au mois entier",
   "ce9fc6f6047d41ab": "Ce mois-ci",
   "1adfdd96198cbffa": "Taux de succès du cache",
-  "e6080c1f9311c512": ["Lecture du cache · ", ["amount"], " · Succès ", ["rate"]]
+  "e6080c1f9311c512": ["Lecture du cache · ", ["amount"], " · Succès ", ["rate"]],
+  "58beb0d8864ed806": ["Maintenant · ", ["time"]]
 }

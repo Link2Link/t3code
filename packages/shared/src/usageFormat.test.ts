@@ -6,11 +6,13 @@ import {
   buildMonthCalendar,
   calendarHeatLevel,
   enumerateHourStarts,
+  formatClockTimeShort,
   formatTokens,
   makeDayWindow,
   makeMonthWindow,
   makeTodayWindow,
   makeWindow,
+  resolveHourlyNowCutoff,
   usageSourceMessages,
 } from "./usageFormat.ts";
 
@@ -129,5 +131,44 @@ describe("hourly usage formatting", () => {
     const specificDay = makeDayWindow("2026-12-03", "Asia/Shanghai");
     expect(specificDay.sinceTime).toBe("2026-12-02T16:00:00.000Z");
     expect(specificDay.untilTime).toBe("2026-12-03T16:00:00.000Z");
+  });
+
+  it("formats clock times with timezone, hour12, and locale", () => {
+    const instant = "2026-12-13T00:20:00.000Z";
+    expect(formatClockTimeShort(instant, "Asia/Shanghai", false, "en")).toBe("08:20");
+    expect(formatClockTimeShort(instant, "Asia/Shanghai", true, "en")).toBe("8:20 AM");
+    expect(formatClockTimeShort(instant, "Asia/Shanghai", false, "zh")).toBe("08:20");
+    expect(formatClockTimeShort(instant, "Asia/Shanghai", true, "zh")).toBe("上午8:20");
+  });
+
+  it("cuts off unreached hours on an in-progress day while leaving completed windows intact", () => {
+    const today = makeDayWindow("2026-12-13", "Asia/Shanghai");
+    const todayHours = enumerateHourStarts(today.sinceTime!, today.untilTime!);
+
+    // 08:20 Asia/Shanghai: 00:00..08:00 started (9 buckets), marker at (8 + 20/60) / 23.
+    const at0820 = resolveHourlyNowCutoff(todayHours, Date.parse("2026-12-13T00:20:00.000Z"));
+    expect(at0820?.startedCount).toBe(9);
+    expect(at0820?.showMarker).toBe(true);
+    expect(at0820?.fraction).toBeCloseTo((8 + 20 / 60) / 23, 6);
+
+    // 00:20 Asia/Shanghai: first hour started (1 bucket), marker at (20/60) / 23.
+    const at0020 = resolveHourlyNowCutoff(todayHours, Date.parse("2026-12-12T16:20:00.000Z"));
+    expect(at0020?.startedCount).toBe(1);
+    expect(at0020?.showMarker).toBe(true);
+    expect(at0020?.fraction).toBeCloseTo(20 / 60 / 23, 6);
+
+    // Past the last hour bucket (23:20) and rolling 24h windows draw all buckets with no cutoff.
+    expect(resolveHourlyNowCutoff(todayHours, Date.parse("2026-12-13T15:20:00.000Z"))).toBeNull();
+    const rollingNow = new Date("2026-12-13T00:20:30.000Z");
+    const rolling = makeWindow(1, rollingNow, "hour");
+    const rollingHours = enumerateHourStarts(rolling.sinceTime!, rolling.untilTime!);
+    expect(resolveHourlyNowCutoff(rollingHours, rollingNow.getTime())).toBeNull();
+
+    // Future day draws nothing and shows no marker.
+    expect(resolveHourlyNowCutoff(todayHours, Date.parse("2026-12-12T15:00:00.000Z"))).toEqual({
+      startedCount: 0,
+      fraction: 0,
+      showMarker: false,
+    });
   });
 });

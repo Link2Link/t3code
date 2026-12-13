@@ -23437,5 +23437,6 @@
   "60a713914435a769": "Tillbaka till hela månaden",
   "ce9fc6f6047d41ab": "Denna månad",
   "1adfdd96198cbffa": "Cacheträffprocent",
-  "e6080c1f9311c512": ["Cacheläsning · ", ["amount"], " · Träff ", ["rate"]]
+  "e6080c1f9311c512": ["Cacheläsning · ", ["amount"], " · Träff ", ["rate"]],
+  "58beb0d8864ed806": ["Nu · ", ["time"]]
 }

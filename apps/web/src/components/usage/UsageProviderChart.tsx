@@ -1,14 +1,17 @@
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import type { UsageProviderKind } from "@t3tools/contracts";
 import { T, useGT, useLocale, useMessages } from "gt-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { DailyTotals, HourlyTotals } from "@t3tools/shared/usageMerge";
 import {
+  formatClockTimeShort,
   formatDayShort,
   formatHourShort,
   formatTokens,
   formatUsd,
+  resolveHourlyNowCutoff,
+  type HourlyNowCutoff,
 } from "@t3tools/shared/usageFormat";
 import { formatRelativeHourShort } from "@t3tools/shared/usageFormatCopy";
 import { cn } from "~/lib/utils";
@@ -35,6 +38,21 @@ interface UsageProviderChartProps {
   readonly resolution: "day" | "hour";
   readonly timeZone: string;
   readonly hour12: boolean;
+  /** Overrides wall-clock "now" (ms since epoch) for cutting off unreached hours in tests. */
+  readonly now?: number | undefined;
+}
+
+interface CurrentTimeCutoff extends HourlyNowCutoff {
+  /** X coordinate of `nowMs` in SVG units (`0..VIEW_WIDTH`). */
+  readonly x: number;
+}
+
+function resolveCurrentTimeCutoff(
+  periods: readonly string[],
+  nowMs: number,
+): CurrentTimeCutoff | null {
+  const cutoff = resolveHourlyNowCutoff(periods, nowMs);
+  return cutoff === null ? null : { ...cutoff, x: cutoff.fraction * VIEW_WIDTH };
 }
 
 export interface DayColumn {
@@ -152,8 +170,8 @@ function curvePath(segments: readonly CurveSegment[]): string {
   return path;
 }
 
-function areaPath(line: string) {
-  return line === "" ? "" : `${line} L${VIEW_WIDTH},${VIEW_HEIGHT} L0,${VIEW_HEIGHT} Z`;
+function areaPath(line: string, endX: number) {
+  return line === "" ? "" : `${line} L${endX.toFixed(2)},${VIEW_HEIGHT} L0,${VIEW_HEIGHT} Z`;
 }
 
 function niceScale(
@@ -204,27 +222,35 @@ function buildChart(
   metric: UsageChartMetric,
   providers: readonly UsageProviderKind[],
   loadingProviders: ReadonlySet<UsageProviderKind>,
+  cutoff: CurrentTimeCutoff | null,
 ) {
   const columns = buildPeriodColumns(periods, byPeriod, metric);
+  const visibleColumns = cutoff === null ? columns : columns.slice(0, cutoff.startedCount);
   // Labels show whole tokens or whole cents, so finer steps would repeat a label.
-  const scale = chartScale(columns, loadingProviders, metric === "tokens" ? 1 : 0.01);
+  const scale = chartScale(visibleColumns, loadingProviders, metric === "tokens" ? 1 : 0.01);
   const stepX = periods.length < 2 ? 0 : VIEW_WIDTH / (periods.length - 1);
   const paths = providers.map((provider) => {
     const slot = PROVIDER_ORDER.indexOf(provider);
-    const line = curvePath(
-      smoothCurve(
-        columns.map((column, periodIndex) => ({
-          x: periodIndex * stepX,
-          y: valueToY(column.bands[slot]?.value ?? 0, scale.max),
-        })),
-      ),
-    );
+    const points: Point[] = visibleColumns.map((column, periodIndex) => ({
+      x: periodIndex * stepX,
+      y: valueToY(column.bands[slot]?.value ?? 0, scale.max),
+    }));
+    // Extend the in-progress bucket to the current-time line so the curve meets it cleanly
+    // (including during the first hour of the day) and leaves everything after it empty.
+    if (cutoff !== null && points.length > 0) {
+      const lastPoint = points[points.length - 1]!;
+      if (cutoff.x > lastPoint.x + 0.01) {
+        points.push({ x: cutoff.x, y: lastPoint.y });
+      }
+    }
+    const line = curvePath(smoothCurve(points));
+    const endX = points[points.length - 1]?.x ?? 0;
     return {
       provider,
       loading: loadingProviders.has(provider),
-      total: columns.reduce((sum, column) => sum + (column.bands[slot]?.value ?? 0), 0),
+      total: visibleColumns.reduce((sum, column) => sum + (column.bands[slot]?.value ?? 0), 0),
       line,
-      area: areaPath(line),
+      area: areaPath(line, endX),
     };
   });
 
@@ -296,6 +322,7 @@ function UsageChartPlot({
   periods,
   columns,
   stepX,
+  cutoff,
   providers,
   loadingProviders,
   format,
@@ -305,6 +332,7 @@ function UsageChartPlot({
   readonly periods: readonly string[];
   readonly columns: readonly DayColumn[];
   readonly stepX: number;
+  readonly cutoff: CurrentTimeCutoff | null;
   readonly providers: readonly UsageProviderKind[];
   readonly loadingProviders: ReadonlySet<UsageProviderKind>;
   readonly format: (value: number) => string;
@@ -316,10 +344,14 @@ function UsageChartPlot({
   const plotRef = useRef<HTMLDivElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const hoverPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const maxHoverIndex = cutoff === null ? periods.length - 1 : cutoff.startedCount - 1;
   const hoverIndex =
-    hoverFraction === null || periods.length === 0
+    hoverFraction === null ||
+    periods.length === 0 ||
+    maxHoverIndex < 0 ||
+    (cutoff !== null && hoverFraction > cutoff.fraction)
       ? null
-      : Math.min(periods.length - 1, Math.round(hoverFraction * (periods.length - 1)));
+      : Math.min(maxHoverIndex, Math.round(hoverFraction * (periods.length - 1)));
 
   const positionTooltip = () => {
     const plot = plotRef.current;
@@ -389,6 +421,20 @@ function UsageChartPlot({
         aria-hidden
       >
         {children}
+        {cutoff?.showMarker ? (
+          <line
+            data-testid="usage-chart-now-line"
+            x1={cutoff.x}
+            x2={cutoff.x}
+            y1={0}
+            y2={VIEW_HEIGHT}
+            stroke="currentColor"
+            strokeWidth={1}
+            strokeDasharray="3 3"
+            className="text-muted-foreground/75"
+            vectorEffect="non-scaling-stroke"
+          />
+        ) : null}
         {hoverIndex === null ? null : (
           <line
             x1={hoverIndex * stepX}
@@ -417,6 +463,36 @@ function UsageChartPlot({
   );
 }
 
+function useHourlyChartNow(
+  resolution: "day" | "hour",
+  hours: readonly string[],
+  now: number | undefined,
+): number {
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  const currentNowMs = now ?? clockNow;
+  const cutoff = resolution === "hour" ? resolveCurrentTimeCutoff(hours, currentNowMs) : null;
+  const shouldTick = now === undefined && cutoff?.showMarker === true;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- advances the current-time marker on each minute boundary while viewing an in-progress day
+  useEffect(() => {
+    if (!shouldTick) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      const delay = Math.max(1_000, 60_000 - (Date.now() % 60_000));
+      timer = setTimeout(() => {
+        setClockNow(Date.now());
+        schedule();
+      }, delay);
+    };
+    schedule();
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [shouldTick]);
+
+  return currentNowMs;
+}
+
 export function UsageProviderChart({
   providers,
   loadingProviders = NONE_LOADING,
@@ -429,12 +505,15 @@ export function UsageProviderChart({
   resolution,
   timeZone,
   hour12,
+  now,
 }: UsageProviderChartProps) {
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
+  const currentNowMs = useHourlyChartNow(resolution, hours, now);
   const periods = resolution === "hour" ? hours : days;
   const totals: readonly (DailyTotals | HourlyTotals)[] = resolution === "hour" ? hourly : daily;
+  const cutoff = resolution === "hour" ? resolveCurrentTimeCutoff(periods, currentNowMs) : null;
   const byPeriod = new Map(
     totals.map((entry) => ["hourStart" in entry ? entry.hourStart : entry.day, entry]),
   );
@@ -444,7 +523,12 @@ export function UsageProviderChart({
     metric,
     providers,
     loadingProviders,
+    cutoff,
   );
+  const tablePeriods = cutoff === null ? periods : periods.slice(0, cutoff.startedCount);
+  const nowLabel = cutoff?.showMarker
+    ? gt`Now · ${{ time: formatClockTimeShort(currentNowMs, timeZone, hour12, locale) }}`
+    : null;
 
   const toY = (value: number) => valueToY(value, scale.max);
   const seriesClassName = (loading: boolean) =>
@@ -462,6 +546,26 @@ export function UsageProviderChart({
 
   return (
     <div className="flex flex-col gap-1">
+      {cutoff?.showMarker && nowLabel !== null ? (
+        <div aria-hidden className="relative h-4 pl-16">
+          <div className="relative h-full w-full">
+            <span
+              data-testid="usage-chart-now-marker"
+              className={cn(
+                "pointer-events-none absolute bottom-0 whitespace-nowrap text-3xs font-medium text-muted-foreground tabular-nums",
+                cutoff.fraction < 0.08
+                  ? "translate-x-0"
+                  : cutoff.fraction > 0.92
+                    ? "-translate-x-full"
+                    : "-translate-x-1/2",
+              )}
+              style={{ left: `${cutoff.fraction * 100}%` }}
+            >
+              {nowLabel}
+            </span>
+          </div>
+        </div>
+      ) : null}
       <div className="flex gap-2">
         <div aria-hidden className="relative h-56 w-14 shrink-0">
           {scale.labeled
@@ -481,6 +585,7 @@ export function UsageProviderChart({
           periods={periods}
           columns={columns}
           stepX={stepX}
+          cutoff={cutoff}
           providers={providers}
           loadingProviders={loadingProviders}
           format={format}
@@ -572,7 +677,7 @@ export function UsageProviderChart({
             </tr>
           </thead>
           <tbody>
-            {periods.map((period, index) => {
+            {tablePeriods.map((period, index) => {
               const column = columns[index];
               return (
                 <tr key={period}>

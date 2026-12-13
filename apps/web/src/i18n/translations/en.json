@@ -23296,5 +23296,6 @@
   "60a713914435a769": "Back to whole month",
   "ce9fc6f6047d41ab": "This month",
   "1adfdd96198cbffa": "Cache hit rate",
-  "e6080c1f9311c512": ["Cache read · ", ["amount"], " · Hit rate ", ["rate"]]
+  "e6080c1f9311c512": ["Cache read · ", ["amount"], " · Hit rate ", ["rate"]],
+  "58beb0d8864ed806": ["Now · ", ["time"]]
 }

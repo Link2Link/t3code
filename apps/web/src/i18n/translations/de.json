@@ -23666,5 +23666,6 @@
   "60a713914435a769": "Zurück zum ganzen Monat",
   "ce9fc6f6047d41ab": "Dieser Monat",
   "1adfdd96198cbffa": "Cache-Trefferquote",
-  "e6080c1f9311c512": ["Cache-Lesezugriffe · ", ["amount"], " · Trefferquote ", ["rate"]]
+  "e6080c1f9311c512": ["Cache-Lesezugriffe · ", ["amount"], " · Trefferquote ", ["rate"]],
+  "58beb0d8864ed806": ["Jetzt · ", ["time"]]
 }
