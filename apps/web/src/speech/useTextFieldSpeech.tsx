@@ -141,7 +141,7 @@ export function TextFieldDictationCover({
   const hadText = speech?.draftHadText === true;
   const active = phase === "recording" || phase === "transcribing";
   const covers = !hadText && (active || phase === "post-processing");
-  const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
   const preview = useVoiceInputSessionPreview(
     speech && active ? session : null,
     speech?.ownerKey ?? null,
