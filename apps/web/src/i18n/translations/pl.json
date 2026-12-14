@@ -25247,5 +25247,6 @@
   "ce9fc6f6047d41ab": "Ten miesiąc",
   "1adfdd96198cbffa": "Wskaźnik trafień cache",
   "e6080c1f9311c512": ["Odczyt cache · ", ["amount"], " · Trafienia ", ["rate"]],
-  "58beb0d8864ed806": ["Teraz · ", ["time"]]
+  "58beb0d8864ed806": ["Teraz · ", ["time"]],
+  "1729510a38d64340": "Transkrypcja na żywo"
 }

@@ -1,11 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { useGT } from "gt-react";
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import {
   ComposerDictationLevel,
   ComposerDictationLevelPill,
+  ComposerDictationPreview,
   ComposerSpeechControls,
+  hasSpeechPreviewText,
 } from "~/components/chat/ComposerSpeechButton";
 import { VoiceInputSetup } from "~/components/chat/VoiceInputSetup";
 import { cn } from "~/lib/utils";
@@ -13,8 +16,10 @@ import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useDictationShortcut } from "./useDictationShortcut";
 import {
   useEnvironmentSpeechInput,
+  useVoiceTranscriptionDestination,
   type VoiceInputPersistentDraft,
 } from "./useEnvironmentSpeechInput";
+import { useRetainedVoiceInputSession, useVoiceInputSessionPreview } from "./voiceInputSession";
 
 /** Binds dictation to a plain textarea draft; the shortcut targets it only while it has focus. */
 export function useTextFieldSpeech(input: {
@@ -43,6 +48,7 @@ export function useTextFieldSpeech(input: {
     disabled: input.disabled,
     offerSetup: false,
     readsActivity: false,
+    partialText: true,
     readDraft: () => {
       const field = latest.current.textareaRef.current;
       const cursor = field?.selectionStart ?? latest.current.text.length;
@@ -130,35 +136,73 @@ export function TextFieldDictationCover({
   inset?: "field" | "flush";
   children: ReactNode;
 }) {
+  const gt = useGT();
   const phase = speech?.state.phase;
   const hadText = speech?.draftHadText === true;
-  const covers =
-    !hadText && (phase === "recording" || phase === "transcribing" || phase === "post-processing");
-  const levelFloats =
-    inset === "field" && hadText && (phase === "recording" || phase === "transcribing");
+  const active = phase === "recording" || phase === "transcribing";
+  const covers = !hadText && (active || phase === "post-processing");
+  const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const preview = useVoiceInputSessionPreview(
+    speech && active ? session : null,
+    speech?.ownerKey ?? null,
+  );
+  const showsInlinePreview = Boolean(speech && covers && active && hasSpeechPreviewText(preview));
+  const levelFloats = inset === "field" && active && (hadText || showsInlinePreview);
   return (
-    <div
-      className={cn(
-        "relative",
-        covers &&
-          "[&_textarea]:text-transparent [&_textarea]:caret-transparent [&_textarea]:placeholder:text-transparent",
-      )}
-    >
-      {children}
-      {speech && covers ? (
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-0 flex items-center",
-            inset === "field" ? "px-3" : "px-1",
-          )}
-        >
-          <ComposerDictationLevel ownerKey={speech.ownerKey} live={phase === "recording"} />
-        </div>
-      ) : null}
-      {speech && levelFloats ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-full z-20 mb-1 flex justify-center">
-          <ComposerDictationLevelPill ownerKey={speech.ownerKey} live={phase === "recording"} />
-        </div>
+    <div>
+      <div
+        className={cn(
+          "relative",
+          covers &&
+            "[&_textarea]:text-transparent [&_textarea]:caret-transparent [&_textarea]:placeholder:text-transparent",
+        )}
+      >
+        {children}
+        {speech && covers && !showsInlinePreview ? (
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0 flex items-center",
+              inset === "field" ? "px-3" : "px-1",
+            )}
+          >
+            <ComposerDictationLevel ownerKey={speech.ownerKey} live={phase === "recording"} />
+          </div>
+        ) : null}
+        {showsInlinePreview && preview ? (
+          <div
+            className={cn(
+              "absolute inset-0 flex items-start",
+              inset === "field" ? "px-3 py-2" : "px-1 py-1.5",
+            )}
+          >
+            <div
+              role="status"
+              aria-live="polite"
+              aria-label={gt`Live transcription`}
+              dir="auto"
+              className="flex max-h-full w-full flex-col-reverse overflow-y-auto whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-foreground"
+            >
+              <div>
+                <span>{preview.committed}</span>
+                <span className="text-muted-foreground">{preview.tentative}</span>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {speech && levelFloats ? (
+          <ComposerDictationLevelPill
+            ownerKey={speech.ownerKey}
+            live={phase === "recording"}
+            className="pointer-events-none absolute inset-x-0 bottom-full z-20 mb-1 flex justify-center"
+          />
+        ) : null}
+      </div>
+      {speech && hadText && active ? (
+        <ComposerDictationPreview
+          ownerKey={speech.ownerKey}
+          active
+          className="mx-0 mt-1.5 mb-0 max-h-24 text-xs sm:mx-0"
+        />
       ) : null}
     </div>
   );

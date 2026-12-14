@@ -23597,5 +23597,6 @@
   "ce9fc6f6047d41ab": "Este mes",
   "1adfdd96198cbffa": "Tasa de aciertos de caché",
   "e6080c1f9311c512": ["Lectura de caché · ", ["amount"], " · Aciertos ", ["rate"]],
-  "58beb0d8864ed806": ["Ahora · ", ["time"]]
+  "58beb0d8864ed806": ["Ahora · ", ["time"]],
+  "1729510a38d64340": "Transcripción en directo"
 }

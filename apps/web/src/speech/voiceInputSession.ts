@@ -132,6 +132,7 @@ export class VoiceInputSession {
   private readonly levelHistory = new Float32Array(VOICE_LEVEL_HISTORY);
   private readonly listeners = new Set<() => void>();
   private readonly activityListeners = new Set<() => void>();
+  private readonly previewListeners = new Set<() => void>();
   private disposed = false;
   private onSpeechStatus: ((status: EnvironmentSpeechStatus) => void) | undefined;
 
@@ -306,6 +307,13 @@ export class VoiceInputSession {
 
   readonly getActivity = (): VoiceInputSessionActivity => this.activity;
 
+  readonly subscribePreview = (listener: () => void): (() => void) => {
+    this.previewListeners.add(listener);
+    return () => this.previewListeners.delete(listener);
+  };
+
+  readonly getPreview = (): SpeechStreamText | null => this.activity.preview;
+
   /** The recording's levels so far, mutated in place as each one arrives. */
   readonly getLevelHistory = (): Float32Array => this.levelHistory;
 
@@ -379,6 +387,7 @@ export class VoiceInputSession {
     this.controller.dispose();
     this.listeners.clear();
     this.activityListeners.clear();
+    this.previewListeners.clear();
   }
 
   private publish(snapshot: VoiceInputSessionSnapshot): void {
@@ -387,14 +396,23 @@ export class VoiceInputSession {
   }
 
   private publishActivity(activity: VoiceInputSessionActivity): void {
+    const samePreview =
+      activity.preview === this.activity.preview ||
+      (activity.preview !== null &&
+        this.activity.preview !== null &&
+        activity.preview.committed === this.activity.preview.committed &&
+        activity.preview.tentative === this.activity.preview.tentative);
     if (
       activity.level === this.activity.level &&
       activity.levels === this.activity.levels &&
-      activity.preview === this.activity.preview
+      samePreview
     )
       return;
-    this.activity = activity;
+    this.activity = samePreview ? { ...activity, preview: this.activity.preview } : activity;
     for (const listener of this.activityListeners) listener();
+    if (!samePreview) {
+      for (const listener of this.previewListeners) listener();
+    }
   }
 }
 
@@ -509,6 +527,20 @@ export function useVoiceInputSessionActivity(
   );
   return useSyncExternalStore(owns && session ? session.subscribeActivity : noSubscription, () =>
     owns && session ? session.getActivity() : SILENT_ACTIVITY,
+  );
+}
+
+/** Subscribes only to live transcription text updates, ignoring high-frequency audio level ticks. */
+export function useVoiceInputSessionPreview(
+  session: VoiceInputSession | null,
+  ownerKey: string | null,
+): SpeechStreamText | null {
+  const owns = useSyncExternalStore(
+    session?.subscribe ?? noSubscription,
+    () => session !== null && ownerKey !== null && session.ownerKey === ownerKey,
+  );
+  return useSyncExternalStore(owns && session ? session.subscribePreview : noSubscription, () =>
+    owns && session ? session.getPreview() : null,
   );
 }
 

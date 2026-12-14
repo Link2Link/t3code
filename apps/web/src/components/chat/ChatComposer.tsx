@@ -182,8 +182,9 @@ import {
   type VoiceInputPersistentDraft,
 } from "../../speech/useEnvironmentSpeechInput";
 import {
-  ComposerDictationLevel,
+  ComposerDictationDraftArea,
   ComposerDictationLevelPill,
+  ComposerDictationPreview,
   ComposerSpeechControls,
   ComposerSpeechNotice,
 } from "./ComposerSpeechButton";
@@ -2258,6 +2259,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     label: activeThread?.title ?? null,
     presented: !hiddenThread,
     readsActivity: false,
+    partialText: true,
     offerSetup: false,
     inlineSetup: true,
     persistentDraft: questionAttachmentTarget
@@ -2384,8 +2386,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       speechInput.state.phase === "post-processing");
   const dictationOwnerKey = questionAttachmentTarget ?? composerDraftTargetKey;
   const dictationLevelFloats =
-    speechInput.draftHadText &&
-    (speechInput.state.phase === "recording" || speechInput.state.phase === "transcribing");
+    speechInput.state.phase === "recording" || speechInput.state.phase === "transcribing";
   // The stack holds this form and the cards a parent renders above it, so the meter clears them all.
   const [dictationPillHost, setDictationPillHost] = useState<HTMLElement | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- finds the composer stack a parent renders, in the DOM
@@ -2398,19 +2399,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     );
   }, [dictationLevelFloats]);
   const dictationPill = dictationLevelFloats ? (
-    <div
+    <ComposerDictationLevelPill
+      ownerKey={dictationOwnerKey}
+      live={speechInput.state.phase === "recording"}
+      onlyWhenPreviewing={!speechInput.draftHadText}
       data-chat-composer-dictation-pill="true"
       className={cn(
         "pointer-events-none absolute inset-x-0 bottom-full z-20 flex justify-center",
         // Both sit centered above the composer, so the pill moves above the button.
         props.scrollToEndShown ? "mb-12" : "mb-2",
       )}
-    >
-      <ComposerDictationLevelPill
-        ownerKey={dictationOwnerKey}
-        live={speechInput.state.phase === "recording"}
-      />
-    </div>
+    />
   ) : null;
   const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
   const speechControls =
@@ -4752,21 +4751,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onPreviewFileIdChange={setPreviewFileId}
                   />
                 ) : null}
-                {dictationCoversDraft ? (
-                  <div
-                    data-chat-composer-dictation-level="true"
-                    // Reaches past the editor's inset to the footer's, so the row lines up with attach and send.
-                    className="pointer-events-none absolute inset-y-0 -inset-x-1 z-10 flex items-center sm:-inset-x-2"
-                  >
-                    <ComposerDictationLevel
-                      ownerKey={dictationOwnerKey}
-                      live={speechInput.state.phase === "recording"}
-                    />
-                  </div>
-                ) : null}
-                {/* The draft keeps its place and height under the level row; only its text hides.
-                    Opacity, not visibility: a hidden editor hands a thread switch's focus to Attach. */}
-                <div className={cn(dictationCoversDraft && "opacity-0")}>
+                <ComposerDictationDraftArea
+                  ownerKey={dictationOwnerKey}
+                  active={dictationCoversDraft}
+                  live={speechInput.state.phase === "recording"}
+                >
                   <ComposerContextActionsContext value={composerContextActions}>
                     <ComposerPromptEditor
                       draftKey={composerDraftTargetKey}
@@ -4863,7 +4852,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       workspaceUnavailable={isChoiceOnlyPendingQuestion}
                     />
                   </ComposerContextActionsContext>
-                </div>
+                </ComposerDictationDraftArea>
                 {showMobilePendingAnswerActions ? (
                   <div
                     data-chat-composer-mobile-pending-actions="true"
@@ -4891,6 +4880,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
             <ComposerPromptLengthValidation
               message={providerInputSubmissionError?.message ?? composerSubmissionError}
+            />
+
+            <ComposerDictationPreview
+              ownerKey={dictationOwnerKey}
+              active={
+                speechInput.draftHadText &&
+                (speechInput.state.phase === "recording" ||
+                  speechInput.state.phase === "transcribing")
+              }
             />
 
             {isComposerCollapsedMobile &&

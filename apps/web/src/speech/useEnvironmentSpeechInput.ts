@@ -113,6 +113,8 @@ type HookInput = {
   readonly inlineSetup?: boolean | undefined;
   /** False for editors that show neither the level nor live text, sparing them the many updates a second. */
   readonly readsActivity?: boolean | undefined;
+  /** True requests live partial text even when `readsActivity` is false (e.g. a leaf component renders the preview). */
+  readonly partialText?: boolean | undefined;
   /** False keeps the transcript off the cleanup provider even when cleanup is on; the model test uses it. */
   readonly cleanup?: boolean | undefined;
   readonly readDraft: () => DraftInput;
@@ -361,7 +363,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         clientSettings: current.clientSettings,
         cleanup: current.input.cleanup !== false,
         cleanupPrepared: current.cleanupPrepared,
-        partialText: current.input.readsActivity !== false,
+        partialText: current.input.partialText ?? current.input.readsActivity !== false,
       };
     };
     // Once this editor shows another draft, its environment and cleanup must not see this one.

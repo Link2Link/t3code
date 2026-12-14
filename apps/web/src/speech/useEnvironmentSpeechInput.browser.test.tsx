@@ -16,6 +16,11 @@ import {
 } from "@t3tools/contracts";
 
 import { act, render, stubGlobal } from "../../test/render";
+import {
+  ComposerDictationDraftArea,
+  ComposerDictationLevelPill,
+  ComposerDictationPreview,
+} from "../components/chat/ComposerSpeechButton";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { VoiceInputSetup } from "../components/chat/VoiceInputSetup";
 import type { createBrowserVoiceInputPlatform } from "./browserVoiceInput";
@@ -54,6 +59,9 @@ const mocks = vi.hoisted(() => ({
   cleanupDraft: vi.fn(),
   cleanupOptions: [] as SpeechPostProcessingOptions[],
   recordingOptions: [] as SpeechTranscriptionOptions[],
+  partialTextRequests: [] as boolean[],
+  emitText: null as ((text: { committed: string; tentative: string }) => void) | null,
+  emitLevel: null as ((level: number) => void) | null,
   projectWords: {} as Record<string, SpeechCustomWords>,
   transcripts: [] as Array<string | Error>,
   committed: vi.fn(),
@@ -190,6 +198,8 @@ function mockPlatform(
   input: Omit<Parameters<typeof createBrowserVoiceInputPlatform>[0], "prepared">,
 ) {
   mocks.platforms.push(environmentId);
+  mocks.emitText = input.onText ?? null;
+  mocks.emitLevel = input.onLevel;
   return {
     recorder: {
       uri: `blob:${environmentId}`,
@@ -202,6 +212,7 @@ function mockPlatform(
     transcriber: {
       prepare: async () => {
         mocks.recordingOptions.push(input.getTranscriptionOptions());
+        mocks.partialTextRequests.push(input.getPartialText?.() ?? true);
         return {
           locale: "en",
           transcribe: async () => {
@@ -252,6 +263,9 @@ function setup(options: { readonly destination?: string | null } = {}) {
   mocks.cleanupDraft.mockClear();
   mocks.cleanupOptions = [];
   mocks.recordingOptions = [];
+  mocks.partialTextRequests = [];
+  mocks.emitText = null;
+  mocks.emitLevel = null;
   mocks.projectWords = {};
   mocks.transcripts = [];
   mocks.committed.mockClear();
@@ -702,4 +716,84 @@ it("cancels a persistent recording immediately on owner switch when the stored d
   await screen.rerender(<Probe ownerKey="thread-b" persistent />);
   await vi.waitFor(() => expect(mocks.voice.state.phase).toBe("idle"));
   expect(mocks.transcribeCalls).toEqual([]);
+});
+
+it("streams partial captions into leaf composer previews without re-rendering the editor on audio levels", async () => {
+  setup({ destination: "env-a" });
+  const onParentCommit = vi.fn();
+
+  function ComposerPreviewProbe() {
+    const ownerKey = "composer-draft";
+    const voice = useEnvironmentSpeechInput({
+      environmentId: THREAD_ENV as EnvironmentId,
+      ownerKey,
+      readsActivity: false,
+      partialText: true,
+      readDraft: () => ({
+        text: mocks.draft,
+        selection: { start: mocks.draft.length, end: mocks.draft.length },
+      }),
+      commitDraft: mocks.committed,
+    });
+    useLayoutEffect(() => {
+      onParentCommit();
+      mocks.voice = voice;
+    });
+    const active = voice.state.phase === "recording" || voice.state.phase === "transcribing";
+    return (
+      <div>
+        {active ? (
+          <ComposerDictationLevelPill
+            ownerKey={ownerKey}
+            live={voice.state.phase === "recording"}
+            onlyWhenPreviewing={!voice.draftHadText}
+            data-chat-composer-dictation-pill="true"
+          />
+        ) : null}
+        <ComposerDictationDraftArea
+          ownerKey={ownerKey}
+          active={!voice.draftHadText && active}
+          live={voice.state.phase === "recording"}
+        >
+          <div>Editor surface</div>
+        </ComposerDictationDraftArea>
+        <ComposerDictationPreview ownerKey={ownerKey} active={voice.draftHadText && active} />
+      </div>
+    );
+  }
+
+  await using _screen = await render(<ComposerPreviewProbe />);
+
+  // Empty draft: inline waveform first, then inline captions + floating pill once text arrives.
+  await act(() => mocks.voice.start());
+  expect(mocks.partialTextRequests).toEqual([true]);
+  expect(document.querySelector('[data-chat-composer-dictation-level="true"]')).not.toBeNull();
+  expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).toBeNull();
+  expect(document.querySelector('[data-chat-composer-dictation-preview="true"]')).toBeNull();
+
+  const commitsAfterStart = onParentCommit.mock.calls.length;
+  await act(async () => {
+    mocks.emitLevel?.(0.4);
+    mocks.emitLevel?.(0.8);
+    mocks.emitText?.({ committed: "Hello ", tentative: "world" });
+  });
+  expect(onParentCommit.mock.calls.length).toBe(commitsAfterStart);
+  expect(document.querySelector('[data-chat-composer-dictation-level="true"]')).toBeNull();
+  expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).not.toBeNull();
+  await expect.element(page.getByLabelText("Live transcription")).toHaveTextContent("Hello world");
+
+  await act(() => mocks.voice.stop());
+  expect(document.querySelector('[data-chat-composer-dictation-preview="true"]')).toBeNull();
+
+  // Draft with existing text: floating pill immediately, live captions box below editor once text arrives.
+  mocks.draft = "Existing draft ";
+  await act(() => mocks.voice.start());
+  expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).not.toBeNull();
+  expect(document.querySelector('[data-chat-composer-dictation-preview="true"]')).toBeNull();
+
+  await act(async () => {
+    mocks.emitText?.({ committed: "new ", tentative: "words" });
+  });
+  await expect.element(page.getByLabelText("Live transcription")).toHaveTextContent("new words");
+  await act(() => mocks.voice.stop());
 });

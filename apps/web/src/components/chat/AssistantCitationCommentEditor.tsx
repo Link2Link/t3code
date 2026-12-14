@@ -226,12 +226,12 @@ export function AssistantCitationCommentEditor({
             <T>Discard your comment?</T>
           </p>
         ) : null}
-        {speech.draftHadText &&
-        (speech.state.phase === "recording" || speech.state.phase === "transcribing") ? (
+        {speech.state.phase === "recording" || speech.state.phase === "transcribing" ? (
           <ComposerDictationLevel
             ownerKey={speech.ownerKey}
             live={speech.state.phase === "recording"}
             size="compact"
+            onlyWhenPreviewing={!speech.draftHadText}
           />
         ) : null}
         <TextFieldSpeechControls speech={speech} />

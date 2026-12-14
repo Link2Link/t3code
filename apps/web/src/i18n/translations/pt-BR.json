@@ -23605,5 +23605,6 @@
   "ce9fc6f6047d41ab": "Este mês",
   "1adfdd96198cbffa": "Taxa de acerto do cache",
   "e6080c1f9311c512": ["Leitura de cache · ", ["amount"], " · Acerto ", ["rate"]],
-  "58beb0d8864ed806": ["Agora · ", ["time"]]
+  "58beb0d8864ed806": ["Agora · ", ["time"]],
+  "1729510a38d64340": "Transcrição ao vivo"
 }
