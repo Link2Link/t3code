@@ -61,13 +61,14 @@ const mocks = vi.hoisted(() => ({
   recordingOptions: [] as SpeechTranscriptionOptions[],
   partialTextRequests: [] as boolean[],
   emitText: null as ((text: { committed: string; tentative: string }) => void) | null,
-  emitLevel: null as ((level: number) => void) | null,
   projectWords: {} as Record<string, SpeechCustomWords>,
   transcripts: [] as Array<string | Error>,
   committed: vi.fn(),
   draft: "",
   appleSpeech: false,
   storedDraft: "" as string | null,
+  renders: 0,
+  onLevel: undefined as ((level: number) => void) | undefined,
 }));
 
 vi.mock("../components/sidebar/mainAppLocation", () => ({
@@ -199,7 +200,7 @@ function mockPlatform(
 ) {
   mocks.platforms.push(environmentId);
   mocks.emitText = input.onText ?? null;
-  mocks.emitLevel = input.onLevel;
+  mocks.onLevel = input.onLevel;
   return {
     recorder: {
       uri: `blob:${environmentId}`,
@@ -265,7 +266,7 @@ function setup(options: { readonly destination?: string | null } = {}) {
   mocks.recordingOptions = [];
   mocks.partialTextRequests = [];
   mocks.emitText = null;
-  mocks.emitLevel = null;
+  mocks.onLevel = undefined;
   mocks.projectWords = {};
   mocks.transcripts = [];
   mocks.committed.mockClear();
@@ -314,6 +315,7 @@ function Probe(props: {
   });
   useLayoutEffect(() => {
     mocks.voice = value;
+    mocks.renders++;
   });
   return props.showWizard ? (
     <VoiceInputSetup
@@ -725,6 +727,19 @@ it("keeps a raw recording when the transcription connection changes", async () =
   }
 });
 
+it("does not re-render the recording editor for microphone levels", async () => {
+  setup({ destination: THREAD_ENV });
+  await using _screen = await render(<Probe />);
+  await act(() => mocks.voice.start());
+  expect(mocks.voice.state.phase).toBe("recording");
+  const renders = mocks.renders;
+  expect(mocks.onLevel).toBeDefined();
+  await act(() => {
+    for (let tick = 0; tick < 5; tick++) mocks.onLevel?.(tick / 5);
+  });
+  expect(mocks.renders).toBe(renders);
+});
+
 it("retries the saved dictation after switching to an audio model", async () => {
   setup({ destination: "env-a" });
   mocks.transcripts = [new Error("Offline"), "recovered"];
@@ -828,8 +843,8 @@ it("streams partial captions into leaf composer previews without re-rendering th
 
   const commitsAfterStart = onParentCommit.mock.calls.length;
   await act(async () => {
-    mocks.emitLevel?.(0.4);
-    mocks.emitLevel?.(0.8);
+    mocks.onLevel?.(0.4);
+    mocks.onLevel?.(0.8);
     mocks.emitText?.({ committed: "Hello ", tentative: "world" });
   });
   expect(onParentCommit.mock.calls.length).toBe(commitsAfterStart);
@@ -851,4 +866,26 @@ it("streams partial captions into leaf composer previews without re-rendering th
   });
   await expect.element(page.getByLabelText("Live transcription")).toHaveTextContent("new words");
   await act(() => mocks.voice.stop());
+});
+
+it("keeps a raw recording in its thread draft while a question prompt takes the composer", async () => {
+  setup({ destination: "env-a" });
+  const key = "t3code:voice-raw-audio:v1";
+  localStorage.setItem(key, "true");
+  try {
+    // ChatComposer switches the owner to the question and turns raw audio off while a prompt is open.
+    await using screen = await render(<Probe ownerKey="thread-draft" persistent acceptsAudio />);
+    await act(() => mocks.voice.start());
+    expect(mocks.voice.state.phase).toBe("recording");
+    await screen.rerender(<Probe ownerKey="question:request-1:q1" persistent />);
+    expect(mocks.committed).not.toHaveBeenCalled();
+    await screen.rerender(<Probe ownerKey="thread-draft" persistent acceptsAudio />);
+    expect(mocks.voice.state.phase).toBe("recording");
+    using _fetch = stubGlobal("fetch", async () => new Response(new Float32Array(160).buffer));
+    await act(() => mocks.voice.stop());
+    await vi.waitFor(() => expect(mocks.committed).toHaveBeenCalledOnce());
+    expect(mocks.transcribeCalls).toEqual([]);
+  } finally {
+    localStorage.removeItem(key);
+  }
 });

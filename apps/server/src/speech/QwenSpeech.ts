@@ -10,6 +10,7 @@ import {
   type QwenSpeechRegion,
   type QwenSpeechWorkspaceId,
   type ServerSettingsError,
+  type SpeechAudioEncoding,
   type SpeechStreamText,
   type SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
@@ -30,16 +31,11 @@ import * as ServerSettings from "../serverSettings.ts";
 import { applySpeechAliases, speechRecognitionWords } from "./customWords.ts";
 import {
   decodeStreamPcm16,
-  float32ToInt16Pcm,
   joinUtteranceSegments,
   makeHandshakeCaptureDispatcher,
 } from "./DoubaoSpeech.ts";
 import { removeSpeechFillerWords } from "./fillerWords.ts";
-import {
-  decodeSpeechPcm,
-  SpeechInvalidAudioError,
-  type SpeechStreamWire,
-} from "./SpeechService.ts";
+import { SpeechInvalidAudioError, type SpeechStreamWire } from "./SpeechService.ts";
 
 const isSpeechInvalidAudioError = Schema.is(SpeechInvalidAudioError);
 
@@ -197,8 +193,7 @@ export function applyQwenSentenceEvent(
   return { committed, tentative, fullText };
 }
 
-function encodeWav16kMono(samples: Float32Array): Uint8Array {
-  const pcm16 = float32ToInt16Pcm(samples);
+function encodeWav16kMono(pcm16: Uint8Array): Uint8Array {
   const out = Buffer.allocUnsafe(44 + pcm16.byteLength);
   out.write("RIFF", 0, "ascii");
   out.writeUInt32LE(36 + pcm16.byteLength, 4);
@@ -437,6 +432,7 @@ export class QwenSpeech extends Context.Service<
     readonly transcribe: (
       pcm: Uint8Array,
       options: SpeechTranscriptionOptions,
+      encoding?: SpeechAudioEncoding,
     ) => Effect.Effect<string, QwenSpeechError | SpeechInvalidAudioError | ServerSettingsError>;
   }
 >()("t3/speech/QwenSpeech") {}
@@ -726,18 +722,22 @@ export const makeQwenSpeechLayer = (overrideEndpoints?: QwenEndpoints) =>
       });
 
       const transcribe = Effect.fn("QwenSpeech.transcribe")(
-        function* (pcm: Uint8Array, options: SpeechTranscriptionOptions) {
+        function* (
+          pcm: Uint8Array,
+          options: SpeechTranscriptionOptions,
+          encoding: SpeechAudioEncoding = "float32",
+        ) {
           const { key, endpoints } = yield* resolveCredential();
-          const samples = yield* Effect.try({
-            try: () => decodeSpeechPcm(pcm),
+          const pcm16 = yield* Effect.try({
+            try: () => decodeStreamPcm16(pcm, encoding),
             catch: () =>
               new SpeechInvalidAudioError({
                 byteLength: pcm.byteLength,
                 message: "Invalid PCM audio.",
               }),
           });
-          if (samples.length === 0) return "";
-          const wav = encodeWav16kMono(samples);
+          if (pcm16.byteLength === 0) return "";
+          const wav = encodeWav16kMono(pcm16);
           const dataUri = `data:audio/wav;base64,${Buffer.from(wav).toString("base64")}`;
           const hotwords = buildQwenHotwords(options);
           const language = normalizeQwenLanguageHint(options.speechLanguage);

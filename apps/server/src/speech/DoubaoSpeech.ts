@@ -96,7 +96,7 @@ export interface DoubaoSpeechStream {
 }
 
 /** Converts 16kHz mono Float32 PCM (`[-1, 1]`) to signed 16-bit little-endian PCM. */
-export function float32ToInt16Pcm(samples: Float32Array): Uint8Array {
+function float32ToInt16Pcm(samples: Float32Array): Uint8Array {
   const out = Buffer.allocUnsafe(samples.length * 2);
   for (let i = 0; i < samples.length; i++) {
     const sample = Math.max(-1, Math.min(1, samples[i]!));
@@ -588,6 +588,7 @@ export class DoubaoSpeech extends Context.Service<
     readonly transcribe: (
       pcm: Uint8Array,
       options: SpeechTranscriptionOptions,
+      encoding?: SpeechAudioEncoding,
     ) => Effect.Effect<string, DoubaoSpeechError | SpeechInvalidAudioError | ServerSettingsError>;
   }
 >()("t3/speech/DoubaoSpeech") {}
@@ -884,17 +885,17 @@ export const makeDoubaoSpeechLayer = (endpoints: DoubaoEndpoints = DEFAULT_ENDPO
       const transcribe = Effect.fn("DoubaoSpeech.transcribe")(function* (
         pcm: Uint8Array,
         options: SpeechTranscriptionOptions,
+        encoding: SpeechAudioEncoding = "float32",
       ) {
         const { key, resourceId } = yield* resolveCredential();
-        const samples = yield* Effect.try({
-          try: () => decodeSpeechPcm(pcm),
+        const pcm16 = yield* Effect.try({
+          try: () => decodeStreamPcm16(pcm, encoding),
           catch: () =>
             new SpeechInvalidAudioError({
               byteLength: pcm.byteLength,
               message: "Invalid PCM audio.",
             }),
         });
-        const pcm16 = float32ToInt16Pcm(samples);
         const requestId = yield* nextRequestId;
         const { ws } = yield* Effect.tryPromise({
           try: () => openDoubaoWebSocket(endpoints.noStreamUrl, key, resourceId, requestId),
