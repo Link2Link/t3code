@@ -3,7 +3,7 @@ import type { SpeechStreamText } from "@t3tools/contracts";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { mSource, msg, useGT, useMessages } from "gt-react";
 import { MicIcon, XIcon } from "lucide-react";
-import { useEffect, useEffectEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
@@ -12,6 +12,7 @@ import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
 import {
+  IDLE_VOICE_STATE,
   SILENT_LEVEL_HISTORY,
   useRetainedVoiceInputSession,
   useVoiceInputSessionPreview,
@@ -173,7 +174,21 @@ export function ComposerSpeechControls(
   props: SpeechControlsProps & { onCancel(): void; onSkipPostProcessing(): void },
 ) {
   const gt = useGT();
+  // With a floating status, ComposerSpeechNotice shows (and clears) the note instead.
+  const heardNothing = useQuietNoSpeech(
+    props.floatingStatus ? IDLE_VOICE_STATE : props.state,
+    props.onCancel,
+  );
   if (props.floatingStatus) return <ComposerSpeechButton {...props} />;
+  if (heardNothing) {
+    return (
+      <VoiceInputPill size={props.size}>
+        <span role="status" className="px-3 text-sm text-muted-foreground">
+          {gt`No speech heard`}
+        </span>
+      </VoiceInputPill>
+    );
+  }
   if (props.state.phase === "error") {
     return (
       <VoiceInputErrorPill
@@ -280,14 +295,11 @@ function ComposerDictationLevelBars(props: {
   );
 }
 
-/**
- * While a draft records, a full row of level bars stands in for its text. It subscribes to the
- * level itself, so the editor around it does not re-render many times a second.
- */
+/** Subscribe here so microphone levels never re-render the editor. */
 export function ComposerDictationLevel(props: {
   ownerKey: string;
   live: boolean;
-  /** `row` fills an empty draft; `pill` is the short meter that floats above a draft with text. `compact` shares the controls row. */
+  /** `row` fills an empty draft; `pill` is the short meter that floats above the editor. `compact` shares the controls row. */
   size?: "row" | "pill" | "compact";
   /** True waits until live preview text replaces the inline bars before mounting this meter. */
   onlyWhenPreviewing?: boolean | undefined;
@@ -307,99 +319,26 @@ export function ComposerDictationLevel(props: {
   );
 }
 
-/**
- * The level meter that floats above an editor when its draft stays readable (either because it
- * already had text or because live transcription captions are visible inside it).
- */
 export function ComposerDictationLevelPill(props: {
   ownerKey: string;
   live: boolean;
-  /** True waits until live captions replace the inline bars inside an empty draft. */
-  onlyWhenPreviewing?: boolean | undefined;
   className?: string | undefined;
-  "data-chat-composer-dictation-pill"?: "true" | undefined;
 }) {
-  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
-  const preview = useVoiceInputSessionPreview(
-    props.onlyWhenPreviewing ? session : null,
-    props.ownerKey,
-  );
-  if (props.onlyWhenPreviewing && !hasSpeechPreviewText(preview)) return null;
   const pill = (
     // The capsule is translucent; this backs it so the conversation under it does not show through.
     <div className="rounded-full bg-popover shadow-lg">
       <VoiceInputPill>
         <span className="flex items-center px-3">
-          <ComposerDictationLevelBars size="pill" ownerKey={props.ownerKey} live={props.live} />
+          <ComposerDictationLevel size="pill" ownerKey={props.ownerKey} live={props.live} />
         </span>
       </VoiceInputPill>
     </div>
   );
-  if (!props.className && !props["data-chat-composer-dictation-pill"]) return pill;
-  return (
-    <div
-      data-chat-composer-dictation-pill={props["data-chat-composer-dictation-pill"]}
-      className={props.className}
-    >
-      {pill}
-    </div>
-  );
+  if (!props.className) return pill;
+  return <div className={props.className}>{pill}</div>;
 }
 
-/**
- * Covers an empty composer draft while dictating: shows level bars until live captions arrive,
- * then displays the recognized text directly in the editor slot without re-rendering the editor.
- */
-export function ComposerDictationDraftArea(props: {
-  ownerKey: string;
-  active: boolean;
-  live: boolean;
-  children: ReactNode;
-}) {
-  const gt = useGT();
-  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
-  const preview = useVoiceInputSessionPreview(props.active ? session : null, props.ownerKey);
-  const showsPreview = props.active && hasSpeechPreviewText(preview);
-
-  return (
-    <div className="relative grid grid-cols-[minmax(0,1fr)]">
-      {props.active && !showsPreview ? (
-        <div
-          data-chat-composer-dictation-level="true"
-          // Reaches past the editor's inset to the footer's, so the row lines up with attach and send.
-          className="pointer-events-none absolute inset-y-0 -inset-x-1 z-10 flex items-center sm:-inset-x-2"
-        >
-          <ComposerDictationLevelBars ownerKey={props.ownerKey} live={props.live} />
-        </div>
-      ) : null}
-      {showsPreview ? (
-        // self-start pins short text to line 1; column-reverse keeps overflow scrolled to the latest words.
-        <div
-          role="status"
-          aria-live="polite"
-          aria-label={gt`Live transcription`}
-          data-chat-composer-dictation-preview="true"
-          dir="auto"
-          className="col-start-1 row-start-1 z-10 flex max-h-52 self-start flex-col-reverse overflow-y-auto whitespace-pre-wrap wrap-break-word font-(family-name:--font-composer,var(--font-sans)) text-(length:--font-size-prompt,var(--text-sm)) leading-relaxed text-foreground max-sm:pointer-coarse:text-(length:--font-size-prompt-touch)"
-        >
-          <div>
-            <span>{preview.committed}</span>
-            <span className="text-muted-foreground">{preview.tentative}</span>
-          </div>
-        </div>
-      ) : null}
-      {/* The draft keeps its place and height under the dictation overlay; only its text hides.
-          Opacity, not visibility: a hidden editor hands a thread switch's focus to Attach. */}
-      <div
-        className={cn("col-start-1 row-start-1", props.active && "pointer-events-none opacity-0")}
-      >
-        {props.children}
-      </div>
-    </div>
-  );
-}
-
-/** Live transcription captions shown inside the composer when dictating into an existing draft. */
+/** Live transcription captions shown below the composer while dictating. */
 export function ComposerDictationPreview(props: {
   ownerKey: string;
   active: boolean;

@@ -17,7 +17,6 @@ import {
 
 import { act, render, stubGlobal } from "../../test/render";
 import {
-  ComposerDictationDraftArea,
   ComposerDictationLevelPill,
   ComposerDictationPreview,
 } from "../components/chat/ComposerSpeechButton";
@@ -788,7 +787,7 @@ it("cancels a persistent recording immediately on owner switch when the stored d
   expect(mocks.transcribeCalls).toEqual([]);
 });
 
-it("streams partial captions into leaf composer previews without re-rendering the editor on audio levels", async () => {
+it("streams partial captions into leaf composer previews without freezing or re-rendering the editor", async () => {
   setup({ destination: "env-a" });
   const onParentCommit = vi.fn();
 
@@ -797,6 +796,7 @@ it("streams partial captions into leaf composer previews without re-rendering th
     const voice = useEnvironmentSpeechInput({
       environmentId: THREAD_ENV as EnvironmentId,
       ownerKey,
+      allowDraftEdits: true,
       readsActivity: false,
       partialText: true,
       readDraft: () => ({
@@ -813,32 +813,26 @@ it("streams partial captions into leaf composer previews without re-rendering th
     return (
       <div>
         {active ? (
-          <ComposerDictationLevelPill
-            ownerKey={ownerKey}
-            live={voice.state.phase === "recording"}
-            onlyWhenPreviewing={!voice.draftHadText}
-            data-chat-composer-dictation-pill="true"
-          />
+          <div data-chat-composer-dictation-pill="true">
+            <ComposerDictationLevelPill
+              ownerKey={ownerKey}
+              live={voice.state.phase === "recording"}
+            />
+          </div>
         ) : null}
-        <ComposerDictationDraftArea
-          ownerKey={ownerKey}
-          active={!voice.draftHadText && active}
-          live={voice.state.phase === "recording"}
-        >
-          <div>Editor surface</div>
-        </ComposerDictationDraftArea>
-        <ComposerDictationPreview ownerKey={ownerKey} active={voice.draftHadText && active} />
+        <div>Editor surface</div>
+        <ComposerDictationPreview ownerKey={ownerKey} active={active} />
       </div>
     );
   }
 
   await using _screen = await render(<ComposerPreviewProbe />);
 
-  // Empty draft: inline waveform first, then inline captions + floating pill once text arrives.
+  // Empty draft: editor stays editable, floating pill mounts immediately, live captions appear below once text arrives.
   await act(() => mocks.voice.start());
   expect(mocks.partialTextRequests).toEqual([true]);
-  expect(document.querySelector('[data-chat-composer-dictation-level="true"]')).not.toBeNull();
-  expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).toBeNull();
+  expect(mocks.voice.freezesEditor).toBe(false);
+  expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).not.toBeNull();
   expect(document.querySelector('[data-chat-composer-dictation-preview="true"]')).toBeNull();
 
   const commitsAfterStart = onParentCommit.mock.calls.length;
@@ -848,16 +842,15 @@ it("streams partial captions into leaf composer previews without re-rendering th
     mocks.emitText?.({ committed: "Hello ", tentative: "world" });
   });
   expect(onParentCommit.mock.calls.length).toBe(commitsAfterStart);
-  expect(document.querySelector('[data-chat-composer-dictation-level="true"]')).toBeNull();
-  expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).not.toBeNull();
   await expect.element(page.getByLabelText("Live transcription")).toHaveTextContent("Hello world");
 
   await act(() => mocks.voice.stop());
   expect(document.querySelector('[data-chat-composer-dictation-preview="true"]')).toBeNull();
 
-  // Draft with existing text: floating pill immediately, live captions box below editor once text arrives.
+  // Draft with existing text: same behavior, live captions box below editor once text arrives.
   mocks.draft = "Existing draft ";
   await act(() => mocks.voice.start());
+  expect(mocks.voice.freezesEditor).toBe(false);
   expect(document.querySelector('[data-chat-composer-dictation-pill="true"]')).not.toBeNull();
   expect(document.querySelector('[data-chat-composer-dictation-preview="true"]')).toBeNull();
 

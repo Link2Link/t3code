@@ -393,7 +393,7 @@ function resolveTimeZoneAndDayFormatter(requestedTimeZone?: string): {
   try {
     return {
       timeZone,
-      format: new Intl.DateTimeFormat("en-CA", {
+      format: dateTimeFormatter("en-CA", {
         timeZone,
         year: "numeric",
         month: "2-digit",
@@ -404,7 +404,7 @@ function resolveTimeZoneAndDayFormatter(requestedTimeZone?: string): {
     timeZone = "UTC";
     return {
       timeZone,
-      format: new Intl.DateTimeFormat("en-CA", {
+      format: dateTimeFormatter("en-CA", {
         timeZone: "UTC",
         year: "numeric",
         month: "2-digit",
