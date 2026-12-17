@@ -29,8 +29,12 @@ import {
 import { T, part, plural, useGT, useLocale } from "gt-react";
 import { useState } from "react";
 
+import {
+  mergeAnsweredUsage,
+  type EnvironmentUsageStatus,
+} from "@t3tools/client-runtime/state/usage-selection";
 import { cn } from "../../lib/utils";
-import { mergeAnsweredUsage, useUsage, type EnvironmentUsageStatus } from "../../state/usage";
+import { useUsage } from "../../state/usage";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { Button } from "../ui/button";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";

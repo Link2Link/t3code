@@ -41,10 +41,11 @@ describe("thread details items", () => {
     expect(visibility.openIn).toBe(row.openIn);
     expect(visibility.scripts).toBe(false);
     expect(visibility.branch).toBe(false);
+    expect(visibility.changes).toBe(true);
     expect(visibility.repositories).toBe(row.items.repositories ?? row.gitActions);
   });
 
-  it.each([{}, { gitActions: true }])(
+  it.each([{}, { gitActions: true }, { gitActions: true, repositories: false }])(
     "keeps Repositories where it was when Git actions changes: %o",
     (items) => {
       const settings = { threadDetailsItems: items, threadDetailsUsageEnabled: false };
