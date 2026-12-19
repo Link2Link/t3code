@@ -1,9 +1,16 @@
 import {
+  activeAudioChoice as activeChoice,
+  AudioChoice,
+  type AudioDestination,
+  AudioGrant as Grant,
+  pendingAudioGrant as pendingGrant,
+  VOICE_AUDIO_GRANT_STORAGE_KEY as AUDIO_KEY,
+  voiceAudioGrantSavedKey as savedKey,
+} from "@t3tools/client-runtime/voice-input";
+import {
   CLOUD_SPEECH_LABELS,
   DOUBAO_SPEECH_LABEL,
-  EnvironmentId,
   QWEN_SPEECH_LABEL,
-  VoiceTranscriptionDestination,
   type CloudSpeechProvider,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
@@ -17,9 +24,11 @@ import {
   writeLocalStorageValue,
 } from "../hooks/useLocalStorage";
 
+export type { AudioDestination };
+
 // Separate keys: a stale window saving ordinary preferences must not restore either grant.
-const AUDIO_KEY = "t3code:voice-audio-grant:v1";
 const CLEANUP_KEY = "t3code:voice-cleanup-grant:v1";
+const sameGrant = Schema.toEquivalence(Schema.NullOr(Grant));
 const RAW_AUDIO_KEY = "t3code:voice-raw-audio:v1";
 const RawAudioChoice = Schema.NullOr(Schema.Boolean);
 
@@ -30,7 +39,6 @@ export function useRawAudioChoice() {
 export function readRawAudioChoice() {
   return readLocalStorageValue(RAW_AUDIO_KEY, null, RawAudioChoice);
 }
-
 export type WebCloudSpeechProvider = CloudSpeechProvider | "doubao" | "qwen";
 
 export const WEB_CLOUD_SPEECH_LABELS: Record<WebCloudSpeechProvider, string> = {
@@ -38,33 +46,6 @@ export const WEB_CLOUD_SPEECH_LABELS: Record<WebCloudSpeechProvider, string> = {
   doubao: DOUBAO_SPEECH_LABEL,
   qwen: QWEN_SPEECH_LABEL,
 };
-
-// "device" (Apple Speech) and fork cloud providers stay web-local so shared contracts stay compatible with upstream mobile.
-const AudioDestination = Schema.Union([
-  VoiceTranscriptionDestination,
-  Schema.Struct({ kind: Schema.Literal("device") }),
-  Schema.Struct({
-    kind: Schema.Literal("cloud-doubao"),
-    environmentId: EnvironmentId,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("cloud-qwen"),
-    environmentId: EnvironmentId,
-  }),
-]);
-export type AudioDestination = typeof AudioDestination.Type;
-const Grant = Schema.Struct({ id: Schema.String, destination: AudioDestination });
-const AudioGrant = Schema.NullOr(Grant);
-const sameGrant = Schema.toEquivalence(AudioGrant);
-const SavedChoice = Schema.Union([AudioGrant, Schema.Literal("off")]);
-const AudioChoice = Schema.Union([
-  SavedChoice,
-  Schema.Struct({ pending: Grant, previous: SavedChoice }),
-]);
-type AudioChoice = typeof AudioChoice.Type;
-const savedKey = (id: string) => `${AUDIO_KEY}:saved:${id}`;
-const pendingGrant = (choice: AudioChoice) =>
-  choice && choice !== "off" && "pending" in choice ? choice.pending : null;
 const CleanupGrant = Schema.NullOr(Schema.String);
 const decodeChoice = Schema.decodeSync(Schema.fromJsonString(AudioChoice));
 const readChoice = () => readLocalStorageValue(AUDIO_KEY, null, AudioChoice);
@@ -75,13 +56,6 @@ function readSaveMarker(id: string | undefined) {
   } catch {
     return undefined;
   }
-}
-
-function activeChoice(choice: AudioChoice, marker: string | null | undefined) {
-  if (!choice || choice === "off" || !("pending" in choice)) return choice;
-  // Only a confirmed missing marker means the previous grant still applies.
-  if (marker === null) return choice.previous;
-  return marker === "true" ? choice.pending : ("off" as const);
 }
 
 export function useAudioChoice() {

@@ -50,12 +50,7 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
-import {
-  useConnectedEnvironmentIds,
-  useEnvironmentIdentities,
-  useEnvironmentMachines,
-  usePrimaryEnvironmentId,
-} from "../state/environments";
+import { useEnvironmentIdentities } from "../state/environments";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -164,6 +159,57 @@ describe("sidebar header new thread", () => {
       expect(startThread).toHaveBeenCalledExactlyOnceWith(currentProjectRef);
     }
   });
+});
+
+it("hides and restores an environment's threads and drafts from the project picker", async () => {
+  using stack = new DisposableStack();
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  stack.defer(() => style.remove());
+  const ui = useUiStateStore.getState();
+  const drafts = useComposerDraftStore.getState();
+  stack.defer(() => useUiStateStore.setState(ui, true));
+  stack.defer(() => useComposerDraftStore.setState(drafts, true));
+  useUiStateStore.setState({ sidebarProjectScopeKeys: [], sidebarExcludedEnvironmentIds: [] });
+  const local = project("web");
+  const remote = { ...project("api"), environmentId: EnvironmentId.make("remote") };
+  vi.mocked(useEnvironmentIdentities).mockReturnValue([
+    { environmentId: local.environmentId, label: "Laptop" },
+    { environmentId: remote.environmentId, label: "Studio" },
+  ]);
+  vi.mocked(useProjects).mockReturnValue([local, remote]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    threadShell(local.id, 0),
+    { ...threadShell(remote.id, 1), environmentId: remote.environmentId },
+  ]);
+  stack.defer(() => vi.mocked(useEnvironmentIdentities).mockRestore());
+  stack.defer(() => vi.mocked(useProjects).mockRestore());
+  stack.defer(() => vi.mocked(useQuietThreadShells).mockRestore());
+  const draftId = DraftId.make("studio-draft");
+  drafts.setProjectDraftThreadId(scopeProjectRef(remote.environmentId, remote.id), draftId, {
+    threadId: ThreadId.make("studio-thread"),
+  });
+  drafts.setPrompt(draftId, "Unsent on Studio");
+
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  const draft = screen.getByTestId("sidebar-draft-row");
+  const remoteThread = screen.getByText("Thread 1").first();
+  await expect.element(draft).toBeInTheDocument();
+  await expect.element(remoteThread).toBeInTheDocument();
+  await screen.getByRole("combobox", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "All environments" }).click();
+  await page.getByRole("checkbox", { name: "Studio" }).click();
+  await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+  await expect.element(remoteThread).not.toBeInTheDocument();
+  await expect.element(draft).not.toBeInTheDocument();
+  await page.getByRole("checkbox", { name: "All environments" }).click();
+  await expect.element(remoteThread).toBeInTheDocument();
+  await expect.element(draft).toBeInTheDocument();
 });
 
 // regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
@@ -1463,125 +1509,6 @@ describe("sidebar thread group collapse", () => {
     await userEvent.click(heading("snoozed"));
     await expect.element(heading("snoozed")).toHaveAttribute("aria-expanded", "true");
     expect(heading("active").getAttribute("aria-expanded")).toBe("true");
-  });
-});
-
-describe("sidebar environment tabs", () => {
-  it("filters projects and threads to the selected connected environment and restores on All", async () => {
-    const initialUiState = useUiStateStore.getState();
-    using stack = new DisposableStack();
-    stack.defer(() => useUiStateStore.setState(initialUiState, true));
-    useUiStateStore.setState({ sidebarEnvironmentScopeId: null, sidebarProjectScopeKeys: [] });
-
-    const envLocal = EnvironmentId.make("env-local");
-    const envGpu = EnvironmentId.make("env-gpu");
-    const envOffline = EnvironmentId.make("env-offline");
-
-    const localProject: Project = {
-      ...project("t3code"),
-      environmentId: envLocal,
-      id: ProjectId.make("proj-local"),
-      title: "t3code",
-      workspaceRoot: "/work/t3code",
-    };
-    const gpuProject: Project = {
-      ...project("llm-trainer"),
-      environmentId: envGpu,
-      id: ProjectId.make("proj-gpu"),
-      title: "llm-trainer",
-      workspaceRoot: "/work/llm-trainer",
-    };
-    const localThread = makeThreadFixture({
-      environmentId: envLocal,
-      id: ThreadId.make("thread-local"),
-      projectId: localProject.id,
-      title: "Local sidebar task",
-    });
-    const gpuThread = makeThreadFixture({
-      environmentId: envGpu,
-      id: ThreadId.make("thread-gpu"),
-      projectId: gpuProject.id,
-      title: "GPU training run",
-    });
-
-    vi.mocked(useEnvironmentIdentities).mockReturnValue([
-      { environmentId: envLocal, label: "AgentPC" },
-      { environmentId: envGpu, label: "GPU-Server" },
-      { environmentId: envOffline, label: "Offline-Box" },
-    ]);
-    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([envLocal, envGpu]);
-    vi.mocked(usePrimaryEnvironmentId).mockReturnValue(envLocal);
-    vi.mocked(useEnvironmentMachines).mockReturnValue(
-      new Map([
-        [envLocal, "desktop"],
-        [envGpu, "server"],
-      ]),
-    );
-    vi.mocked(useProjects).mockReturnValue([localProject, gpuProject]);
-    vi.mocked(useQuietThreadShells).mockReturnValue([localThread, gpuThread]);
-    vi.mocked(useServerConfigs).mockReturnValue(
-      new Map([
-        [
-          envLocal,
-          {
-            environment: { environmentId: envLocal, capabilities: { projectOrganization: true } },
-          } as never,
-        ],
-        [
-          envGpu,
-          {
-            environment: { environmentId: envGpu, capabilities: { projectOrganization: true } },
-          } as never,
-        ],
-      ]),
-    );
-    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
-    vi.mocked(useHandleNewThread).mockReturnValue({
-      activeDraftThread: null,
-      activeThread: null,
-      defaultProjectRef: { environmentId: envLocal, projectId: localProject.id },
-      defaultProjectFallbackReady: true,
-      handleNewThread: vi.fn().mockResolvedValue(null),
-      routeDraftId: null,
-      routeThreadRef: null,
-    });
-
-    await using screen = await render(
-      <SidebarProvider>
-        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
-          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-        </div>
-      </SidebarProvider>,
-    );
-
-    const tablist = screen.getByRole("tablist", { name: "Connected environments" });
-    await expect.element(tablist).toBeVisible();
-    await expect
-      .element(screen.getByRole("tab", { name: "All" }))
-      .toHaveAttribute("aria-selected", "true");
-    await expect.element(screen.getByRole("tab", { name: "AgentPC" })).toBeVisible();
-    await expect.element(screen.getByRole("tab", { name: "GPU-Server" })).toBeVisible();
-    await expect.element(screen.getByRole("tab", { name: "Offline-Box" })).not.toBeInTheDocument();
-    await expect.element(screen.getByText("Local sidebar task")).toBeVisible();
-    await expect.element(screen.getByText("GPU training run")).toBeVisible();
-
-    // Select GPU-Server tab: only GPU-Server threads and projects remain visible.
-    await userEvent.click(screen.getByRole("tab", { name: "GPU-Server" }));
-    await expect
-      .element(screen.getByRole("tab", { name: "GPU-Server" }))
-      .toHaveAttribute("aria-selected", "true");
-    await expect.element(screen.getByText("GPU training run")).toBeVisible();
-    await expect.element(screen.getByText("Local sidebar task")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("combobox", { name: "Projects" }));
-    await expect.element(page.getByRole("option", { name: "llm-trainer" })).toBeVisible();
-    await expect.element(page.getByRole("option", { name: "t3code" })).not.toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-
-    // Return to All: both environments return.
-    await userEvent.click(screen.getByRole("tab", { name: "All" }));
-    await expect.element(screen.getByText("Local sidebar task")).toBeVisible();
-    await expect.element(screen.getByText("GPU training run")).toBeVisible();
   });
 });
 
