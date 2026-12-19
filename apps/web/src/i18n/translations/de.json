@@ -9324,6 +9324,7 @@
   "516ba3b741c07f77": "Ungültige Eingabe zum Starten des Terminals",
   "49413c094f376c9d": "Diese Umgebung konnte keine Nutzung melden.",
   "78a3c5c5e2ef4710": "Diese Verbindung kann keine Threads oder Projekte ändern.",
+  "e759c64e4a48cf83": "Diese Umgebung konnte die Agenten-Arbeitszeit nicht melden.",
   "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
   "697606d455431465": "Dieser Anmeldelink ist unvollständig",
   "f3232d0fa98c4014": "Schließe diese Seite und starte die Anmeldung erneut über deinen Agenten.",
@@ -10894,6 +10895,87 @@
   "cc79e9adf707d227": ["Von ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], " % übrig über ", ["accounts"], " Konten"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "920053fe60ecce41": "<1 s",
+  "ac87b82fec1cffac": "Hauptagent",
+  "66b7cb8bedd9caa0": "Delegiert",
+  "3dd04d04eb225dcf": "Subagent",
+  "79e1bbaaa6682c67": "Workflow",
+  "bf839dbebfa122cd": "Remote",
+  "fe020339fd6e9476": "Hauptagent",
+  "eddbaf4c76cde680": ["Remote · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Durchlauf"],
+        "other": [["count"], " Durchläufe"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Arbeitszeit: ", ["duration"], " (", ["percent"], "%)"],
+  "64ef60f638a99563": [["duration"], " Wartezeit auf Eingabe ausgeschlossen"],
+  "60b8d975e1350c32": "Agenten-Thread öffnen",
+  "a069b8e067b76254": "Wartet auf dich",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Subagent"],
+        "other": [["count"], " Subagenten"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Agentenzeit",
+  "0384fb2aa5ada725": ["Gesamte Agentenzeit: ", ["duration"]],
+  "14de59e9d5608660": ["Hauptagent: ", ["duration"], " (", ["percent"], "%)"],
+  "3a20408750ed5a52": ["Subagenten: ", ["duration"], " (", ["percent"], "%)"],
+  "001667a67625ebe1": ["Echtzeit: ", ["duration"], " · Parallelität: ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Hauptagent · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Durchlauf"],
+        "other": [["count"], " Durchläufe"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "Wartet auf deine Antwort (Timer pausiert)",
+  "0f8bf9c96f5dc5c4": [["count"], " aktiv"],
+  "b96a68863ae66f21": ["Hauptagent ", ["mainPercent"], "%, Subagenten ", ["subagentsPercent"], "%"],
+  "ae29b7d2f72ee5c7": ["Kumulative Agentenzeit: ", ["duration"]],
+  "07666d7c51844529": "Haupt",
+  "ccecbcdc212fb4c2": ["Paralleleffizienz: ", ["ratio"]],
+  "7f3998c13714fcf2": ["Echtzeit ", ["wall"], " vs. kumulativ ", ["total"]],
+  "31da347a3c3f994f": ["Bis zu ", ["count"], " Agenten arbeiteten gleichzeitig"],
+  "fa6b3ad4927c1f38": "Hauptagent wartet auf deine Antwort (Timer pausiert)",
+  "f74278b79d0bd025": "Aufschlüsselung der Agentenzeit",
+  "7b507dfba0ab6b49": [
+    "Echtzeit ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " parallel"
+  ],
+  "f7a5183252d12edf": [
+    "Spitze ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3484ce88f43275a5": "Die Zwischenablage-API ist beim Kopieren der Admin-Anfrage nicht verfügbar.",
   "2009fe299751c846": "Die Admin-Anfrage konnte nicht in die Zwischenablage kopiert werden.",
   "3dcd23340601462b": "Anfrage kopiert",
@@ -11012,6 +11094,7 @@
     },
     " fehlgeschlagen"
   ],
+  "3103cee4c4b4a123": "Täglichen Verlauf anzeigen",
   "df5fdc7a4d8c2be3": [
     "auf ",
     {
@@ -11522,6 +11605,7 @@
   "89b47ad6c14843e3": "Server",
   "bc3eb65b3b8e1dd9": "Abstammung",
   "ae019410a77801db": "Aufgaben des Agenten",
+  "dc0c649c92e4794f": "Agentenzeit",
   "8adb8d5bf0dd8021": "Rechnerauslastung",
   "65ffeb57c792abf4": "Herkunft und Nebenchats",
   "be81ceabbb653b72": ["Bearbeitet ", ["label"]],
@@ -22375,6 +22459,7 @@
   "5adbe01453656c71": "Nutzungszeitraum",
   "8751a5e7387b6e20": "Nutzungsmetrik",
   "5261e23d30fab800": "Limits aktualisieren",
+  "5fffd1da9dd52728": "Agenten-Arbeitszeit aktualisieren",
   "956bbf714c7aa12a": "Nutzung aktualisieren",
   "d2da9b34a4ad54f6": "Verbinde eine Umgebung, um Limits zu sehen.",
   "7c77c69eb7aa0d05": "Verbinde eine Umgebung, um die Nutzung zu sehen.",
@@ -22523,6 +22608,75 @@
   "c11edf3b18611877": "Kosten pro Stunde nach Anbieter",
   "b29c533ced7a7884": "Verarbeitete Tokens pro Tag nach Anbieter",
   "5785fd3d7b2b3e8d": "Kosten pro Tag nach Anbieter",
+  "4f73bb754f116319": "Hauptagent",
+  "8129e3659b8eaabd": "Stündliche Agenten-Arbeitszeit",
+  "3e434f8a7cbd734b": "Tägliche Agenten-Arbeitszeit",
+  "ac3a4a6b15321cb9": "Haupt",
+  "78fd6b4fbfd33603": "Unteragenten",
+  "817be051a3fb969a": "Echtzeit",
+  "e2cc8e5ec958c8df": "Agenten-Arbeitszeit",
+  "9b40f0a1e977c53e": "Unteragenten",
+  "cfce4be2aac06467": [["share"], " gesamt · Haupt ", ["duration"]],
+  "23b593204a1e1878": "Echtzeit",
+  "e6148481a247e0ef": ["Ø ", ["ratio"], " · Spitze ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Ø ", ["ratio"]],
+  "c648d744967a392a": ["Spitzentag · ", ["duration"]],
+  "ff7156770a7dc727": "Ø Parallelität",
+  "f23822e6cc0c307e": "Spitzenparallelität",
+  "a9346ae6fb2973e6": "Sitzungen",
+  "0f80253bfc75844a": "Aufschlüsselung",
+  "797083a9b9bf03c4": [["date"], " · Stündliche Agenten-Arbeitszeit"],
+  "58a21170a83d5445": "Diagrammgruppierung",
+  "cec2f9982f6e7872": "Nach Anbieter",
+  "4bad7a3be3b21fc2": "Haupt / Unteragenten",
+  "4a315d8b9d677dcd": "Tägliche Agenten-Arbeitszeit",
+  "a02ef5dcf2afd9ed": "Tag für Details auswählen · Dunklere Zellen bedeuten längere Gesamtarbeitszeit",
+  "0a62fb4f4874c1f0": "Gesamte Agentenzeit",
+  "193b624499f46a2a": "In diesem Zeitraum wurde keine Agentenarbeit aufgezeichnet.",
+  "eb936d9ca42833fe": "Anteil Hauptagent / Unteragenten",
+  "92241c63abfcb1ed": "Aufschlüsselung der Agenten-Arbeitszeit",
+  "caa670839804bc39": "Agenten-Arbeitszeit nach Sitzung",
+  "f7792b268ea00b80": [["count"], " weitere anzeigen (", ["remaining"], " übrig)"],
+  "2d97e4345b894457": "Agenten-Arbeitszeit nach Zeitraum",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " Unteragent"],
+        "other": [["formatted"], " Unteragenten"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "Über Agenten-Arbeitszeit",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " der Zeit · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " Unteragent"],
+        "other": [["formatted"], " Unteragenten"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " der Zeit · Haupt ", ["duration"]],
+  "185805f31c7c7a8d": "Gesamte Agentenzeit",
+  "e4606a56bbef601c": "Arbeitszeit nach Rolle",
+  "a4cb5110d7f4db1b": ["Spitze ", ["count"], "×"],
+  "e6e47f76ed68616d": "Arbeitszeit nach Anbieter",
+  "8951fc74cc2eb122": "Sitzung",
+  "4a5f8279bfeb98c9": "Parallel",
+  "cc179544336c9988": "Sitzungen",
+  "94268bc4ada1d0c5": "Kumulierte aktive Arbeitszeit des Hauptagenten und paralleler Unteragenten (ohne Wartezeiten auf Genehmigungen oder Antworten).",
+  "896b491ce2456c1d": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Wartezeit auf Benutzereingaben ausgeschlossen."
+  ],
   "5012753505e77a68": "Eingabe",
   "28b61d66af6934a2": "Cache-Lesen",
   "8a51da6d48b38844": "Cache-Schreiben",
@@ -22541,11 +22695,16 @@
   "ffcc98184d347eb2": ["Modellzuordnungen dürfen auf ", ["target"], " keinen Zyklus bilden."],
   "bb73dd0d9c91a45a": "Server aktualisieren, um Modelle zuzuordnen",
   "00933e00ea3ba26b": "Speichern fehlgeschlagen. Versuch es erneut.",
+  "c59bfbec7f2ae85a": "Zeit",
   "99a4c3e88fad5453": "Limits",
   "d62deebbf56a21aa": "Letzte 24 Std.",
   "31d67745f32ff01e": "7 Tage",
   "034099202926ab1d": "30 Tage",
   "c641e18bae73f231": "90 Tage",
+  "3eb762b4b1a6464e": "Sonstige",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Ohne Speichern verlassen? Deine Änderungen an dieser Datei gehen verloren.",
   "b2b0196ed100a298": "Ungespeicherte Änderungen",
   "e2c568e32501dd8e": "Gespeichert und aktiv",

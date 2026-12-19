@@ -9194,6 +9194,7 @@
   "516ba3b741c07f77": "Ogiltig indata för terminalstart",
   "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
   "78a3c5c5e2ef4710": "Den här anslutningen kan inte ändra trådar eller projekt.",
+  "e759c64e4a48cf83": "Den här miljön kunde inte rapportera agentens arbetstid.",
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "697606d455431465": "Den här inloggningslänken är ofullständig",
   "f3232d0fa98c4014": "Stäng den här sidan och starta inloggningen igen från din agent.",
@@ -10728,6 +10729,93 @@
   "cc79e9adf707d227": ["Från ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], " % kvar över ", ["accounts"], " konton"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "920053fe60ecce41": "<1s",
+  "ac87b82fec1cffac": "Huvudagent",
+  "66b7cb8bedd9caa0": "Delegerad",
+  "3dd04d04eb225dcf": "Underagent",
+  "79e1bbaaa6682c67": "Arbetsflöde",
+  "bf839dbebfa122cd": "Fjärr",
+  "fe020339fd6e9476": "Huvudagent",
+  "eddbaf4c76cde680": ["Fjärr · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tur"],
+        "other": [["count"], " turer"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Arbetstid: ", ["duration"], " (", ["percent"], "%)"],
+  "64ef60f638a99563": ["Exkluderade ", ["duration"], " väntetid på svar"],
+  "60b8d975e1350c32": "Öppna agenttråd",
+  "a069b8e067b76254": "Väntar på dig",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " underagent"],
+        "other": [["count"], " underagenter"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Agenttid",
+  "0384fb2aa5ada725": ["Total agenttid: ", ["duration"]],
+  "14de59e9d5608660": ["Huvudagent: ", ["duration"], " (", ["percent"], "%)"],
+  "3a20408750ed5a52": ["Underagenter: ", ["duration"], " (", ["percent"], "%)"],
+  "001667a67625ebe1": ["Klocktid: ", ["duration"], " · Parallellitet: ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Huvudagent · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tur"],
+        "other": [["count"], " turer"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "Väntar på ditt svar (timern är pausad)",
+  "0f8bf9c96f5dc5c4": [["count"], " aktiva"],
+  "b96a68863ae66f21": [
+    "Huvudagent ",
+    ["mainPercent"],
+    "%, underagenter ",
+    ["subagentsPercent"],
+    "%"
+  ],
+  "ae29b7d2f72ee5c7": ["Ackumulerad agenttid: ", ["duration"]],
+  "07666d7c51844529": "Huvud",
+  "ccecbcdc212fb4c2": ["Parallell effektivitet: ", ["ratio"]],
+  "7f3998c13714fcf2": ["Klocktid ", ["wall"], " mot ackumulerat ", ["total"]],
+  "31da347a3c3f994f": ["Upp till ", ["count"], " agenter arbetade samtidigt"],
+  "fa6b3ad4927c1f38": "Huvudagenten väntar på ditt svar (timern är pausad)",
+  "f74278b79d0bd025": "Fördelning av agenttid",
+  "7b507dfba0ab6b49": [
+    "Klocktid ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " parallellt"
+  ],
+  "f7a5183252d12edf": [
+    "Topp ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3484ce88f43275a5": "Urklipps-API:t är inte tillgängligt vid kopiering av administratörsbegäran.",
   "2009fe299751c846": "Kunde inte kopiera administratörsbegäran till urklipp.",
   "3dcd23340601462b": "Begäran kopierades",
@@ -10846,6 +10934,7 @@
     },
     " misslyckades"
   ],
+  "3103cee4c4b4a123": "Visa daglig historik",
   "df5fdc7a4d8c2be3": [
     "på ",
     {
@@ -11356,6 +11445,7 @@
   "89b47ad6c14843e3": "Servrar",
   "bc3eb65b3b8e1dd9": "Härkomst",
   "ae019410a77801db": "Agentuppgifter",
+  "dc0c649c92e4794f": "Agenttid",
   "8adb8d5bf0dd8021": "Datorns belastning",
   "65ffeb57c792abf4": "Härkomst och sidochattar",
   "be81ceabbb653b72": ["Redigerar ", ["label"]],
@@ -22162,6 +22252,7 @@
   "5adbe01453656c71": "Användningsperiod",
   "8751a5e7387b6e20": "Användningsmått",
   "5261e23d30fab800": "Uppdatera gränser",
+  "5fffd1da9dd52728": "Uppdatera agentens arbetstid",
   "956bbf714c7aa12a": "Uppdatera användning",
   "d2da9b34a4ad54f6": "Anslut en miljö för att se gränser.",
   "7c77c69eb7aa0d05": "Anslut en miljö för att se användning.",
@@ -22294,6 +22385,76 @@
   "c11edf3b18611877": "Kostnad per timme per leverantör",
   "b29c533ced7a7884": "Bearbetade token per dag per leverantör",
   "5785fd3d7b2b3e8d": "Kostnad per dag per leverantör",
+  "4f73bb754f116319": "Huvudagent",
+  "8129e3659b8eaabd": "Agentens arbetstid per timme",
+  "3e434f8a7cbd734b": "Agentens arbetstid per dag",
+  "ac3a4a6b15321cb9": "Huvud",
+  "78fd6b4fbfd33603": "Underagenter",
+  "817be051a3fb969a": "Verklig",
+  "e2cc8e5ec958c8df": "Agentens arbetstid",
+  "9b40f0a1e977c53e": "Underagenter",
+  "cfce4be2aac06467": [["share"], " av totalt · Huvud ", ["duration"]],
+  "23b593204a1e1878": "Verklig tid",
+  "e6148481a247e0ef": ["Snitt ", ["ratio"], " · Topp ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Snitt ", ["ratio"]],
+  "c648d744967a392a": ["Toppdag · ", ["duration"]],
+  "ff7156770a7dc727": "Snittparallellitet",
+  "f23822e6cc0c307e": "Toppsamtidighet",
+  "a9346ae6fb2973e6": "Sessioner",
+  "0f80253bfc75844a": "Fördelning",
+  "797083a9b9bf03c4": [["date"], " · Agentens arbetstid per timme"],
+  "58a21170a83d5445": "Diagramgruppering",
+  "cec2f9982f6e7872": "Per leverantör",
+  "4bad7a3be3b21fc2": "Huvud / Underagenter",
+  "4a315d8b9d677dcd": "Agentens arbetstid per dag",
+  "a02ef5dcf2afd9ed": "Välj en dag för detaljer · Mörkare celler innebär längre total arbetstid",
+  "0a62fb4f4874c1f0": "Total agenttid",
+  "193b624499f46a2a": "Inget agentarbete registrerat under den här perioden.",
+  "eb936d9ca42833fe": "Fördelning huvudagent / underagenter",
+  "92241c63abfcb1ed": "Fördelning av agentens arbetstid",
+  "caa670839804bc39": "Agentens arbetstid per session",
+  "f7792b268ea00b80": ["Visa ", ["count"], " till (", ["remaining"], " kvar)"],
+  "2d97e4345b894457": "Agentens arbetstid per tidsperiod",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " underagent"],
+        "other": [["formatted"], " underagenter"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "Om agentens arbetstid",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " av tiden · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " underagent"],
+        "other": [["formatted"], " underagenter"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " av tiden · Huvud ", ["duration"]],
+  "185805f31c7c7a8d": "Total agenttid",
+  "e4606a56bbef601c": "Arbetstid per roll",
+  "a4cb5110d7f4db1b": ["Topp ", ["count"], "×"],
+  "e6e47f76ed68616d": "Arbetstid per leverantör",
+  "8951fc74cc2eb122": "Session",
+  "4a5f8279bfeb98c9": "Parallell",
+  "cc179544336c9988": "Sessioner",
+  "94268bc4ada1d0c5": "Ackumulerad aktiv tid för huvudagenten och parallella underagenter (exklusive väntan på godkännande eller svar).",
+  "896b491ce2456c1d": [
+    "Exkluderade ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " väntan på användarinmatning."
+  ],
   "5012753505e77a68": "Indata",
   "28b61d66af6934a2": "Cacheläsning",
   "8a51da6d48b38844": "Cacheskrivning",
@@ -22312,11 +22473,16 @@
   "ffcc98184d347eb2": ["Modellmappningar får inte bilda en cykel på ", ["target"], "."],
   "bb73dd0d9c91a45a": "Uppdatera servern för att mappa modeller",
   "00933e00ea3ba26b": "Kunde inte spara. Försök igen.",
+  "c59bfbec7f2ae85a": "Tid",
   "99a4c3e88fad5453": "Gränser",
   "d62deebbf56a21aa": "Senaste 24 h",
   "31d67745f32ff01e": "7 dagar",
   "034099202926ab1d": "30 dagar",
   "c641e18bae73f231": "90 dagar",
+  "3eb762b4b1a6464e": "Övrigt",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Lämna utan att spara? Dina ändringar i filen går förlorade.",
   "b2b0196ed100a298": "Osparade ändringar",
   "e2c568e32501dd8e": "Sparad och körs",

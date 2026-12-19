@@ -32,6 +32,11 @@ export const THREAD_DETAILS_ITEMS = [
   { id: "usage", label: msg("Usage limits"), defaultVisible: true },
   { id: "context", label: msg("Context window"), defaultVisible: true },
   {
+    id: "agentTime",
+    label: msg({ context: "thread details item: cumulative agent work duration" })`Agent time`,
+    defaultVisible: true,
+  },
+  {
     id: "machineLoad",
     label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
     defaultVisible: true,
@@ -107,6 +112,11 @@ export const THREAD_DETAILS_BLOCKS = [
   { id: "tasks", group: null, label: msg("Agent tasks") },
   { id: "usage", group: null, label: msg("Usage limits") },
   { id: "context", group: null, label: msg("Context window") },
+  {
+    id: "agentTime",
+    group: null,
+    label: msg({ context: "thread details item: cumulative agent work duration" })`Agent time`,
+  },
   {
     id: "machineLoad",
     group: null,

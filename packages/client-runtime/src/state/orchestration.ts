@@ -200,6 +200,18 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       staleTimeMs: 0,
       idleTtlMs: 0,
     }),
+    threadWorkSummary: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:thread-work-summary",
+      tag: ORCHESTRATION_V2_WS_METHODS.getThreadWorkSummary,
+      staleTimeMs: 0,
+      idleTtlMs: 15_000,
+    }),
+    workTimeHistory: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:work-time-history",
+      tag: ORCHESTRATION_V2_WS_METHODS.getWorkTimeHistory,
+      staleTimeMs: 15_000,
+      idleTtlMs: 60_000,
+    }),
     stopWorkflow: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:orchestration:stop-workflow",
       tag: ORCHESTRATION_V2_WS_METHODS.stopWorkflow,

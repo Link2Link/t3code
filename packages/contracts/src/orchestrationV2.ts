@@ -4449,6 +4449,8 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getThreadProjection: "orchestration.getThreadProjection",
   getWorkflowScript: "orchestration.getWorkflowScript",
   getNativeChildWork: "orchestration.getNativeChildWork",
+  getThreadWorkSummary: "orchestration.getThreadWorkSummary",
+  getWorkTimeHistory: "orchestration.getWorkTimeHistory",
   stopWorkflow: "orchestration.stopWorkflow",
   forceStopThread: "orchestration.forceStopThread",
   getTurnItem: "orchestration.getTurnItem",
@@ -5112,6 +5114,152 @@ export class OrchestrationV2GetNativeChildWorkError extends Schema.TaggedError<O
   }
 }
 
+export const OrchestrationV2GetThreadWorkSummaryInput = Schema.Struct({
+  threadId: ThreadId,
+});
+export type OrchestrationV2GetThreadWorkSummaryInput =
+  typeof OrchestrationV2GetThreadWorkSummaryInput.Type;
+
+export const OrchestrationV2ThreadWorkAgentOrigin = Schema.Literals([
+  "main",
+  "delegated",
+  "native",
+  "workflow",
+  "remote",
+]);
+export type OrchestrationV2ThreadWorkAgentOrigin = typeof OrchestrationV2ThreadWorkAgentOrigin.Type;
+
+export const OrchestrationV2ThreadWorkAgentStatus = Schema.Literals([
+  "running",
+  "waiting",
+  "completed",
+  "failed",
+  "cancelled",
+  "interrupted",
+  "idle",
+]);
+export type OrchestrationV2ThreadWorkAgentStatus = typeof OrchestrationV2ThreadWorkAgentStatus.Type;
+
+export const OrchestrationV2ThreadWorkAgentEntry = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  origin: OrchestrationV2ThreadWorkAgentOrigin,
+  status: OrchestrationV2ThreadWorkAgentStatus,
+  depth: NonNegativeInt,
+  durationMs: NonNegativeInt,
+  activeCount: NonNegativeInt,
+  turnCount: NonNegativeInt,
+  excludedWaitMs: NonNegativeInt,
+  threadId: Schema.NullOr(ThreadId),
+  model: Schema.NullOr(Schema.String),
+  remoteEnvironmentId: Schema.optionalKey(EnvironmentId),
+  remoteEnvironmentLabel: Schema.optionalKey(Schema.String),
+  remoteThreadId: Schema.optionalKey(ThreadId),
+});
+export type OrchestrationV2ThreadWorkAgentEntry = typeof OrchestrationV2ThreadWorkAgentEntry.Type;
+
+export const OrchestrationV2GetThreadWorkSummaryResult = Schema.Struct({
+  threadId: ThreadId,
+  computedAtMs: NonNegativeInt,
+  totalDurationMs: NonNegativeInt,
+  mainDurationMs: NonNegativeInt,
+  subagentsDurationMs: NonNegativeInt,
+  wallDurationMs: NonNegativeInt,
+  excludedWaitMs: NonNegativeInt,
+  mainTurnCount: NonNegativeInt,
+  mainActiveCount: NonNegativeInt,
+  mainWaitingForUser: Schema.Boolean,
+  subagentCount: NonNegativeInt,
+  activeSubagentCount: NonNegativeInt,
+  failedSubagentCount: NonNegativeInt,
+  activeAgentCount: NonNegativeInt,
+  peakConcurrency: NonNegativeInt,
+  agents: Schema.Array(OrchestrationV2ThreadWorkAgentEntry),
+});
+export type OrchestrationV2GetThreadWorkSummaryResult =
+  typeof OrchestrationV2GetThreadWorkSummaryResult.Type;
+
+export const OrchestrationV2GetWorkTimeHistoryInput = Schema.Struct({
+  sinceDay: TrimmedNonEmptyString,
+  untilDay: TrimmedNonEmptyString,
+  timeZone: TrimmedNonEmptyString,
+  resolution: Schema.Literals(["day", "hour"]),
+  sinceTime: Schema.optional(TrimmedNonEmptyString),
+  untilTime: Schema.optional(TrimmedNonEmptyString),
+});
+export type OrchestrationV2GetWorkTimeHistoryInput =
+  typeof OrchestrationV2GetWorkTimeHistoryInput.Type;
+
+export const OrchestrationV2WorkTimeBucket = Schema.Struct({
+  day: TrimmedNonEmptyString,
+  hourStart: Schema.optionalKey(TrimmedNonEmptyString),
+  provider: TrimmedNonEmptyString,
+  mainDurationMs: NonNegativeInt,
+  subagentsDurationMs: NonNegativeInt,
+  totalDurationMs: NonNegativeInt,
+  wallDurationMs: NonNegativeInt,
+  excludedWaitMs: NonNegativeInt,
+  mainTurns: NonNegativeInt,
+  subagentCount: NonNegativeInt,
+  sessionCount: NonNegativeInt,
+});
+export type OrchestrationV2WorkTimeBucket = typeof OrchestrationV2WorkTimeBucket.Type;
+
+export const OrchestrationV2WorkTimePeriodTotals = Schema.Struct({
+  day: TrimmedNonEmptyString,
+  hourStart: Schema.optionalKey(TrimmedNonEmptyString),
+  mainDurationMs: NonNegativeInt,
+  subagentsDurationMs: NonNegativeInt,
+  totalDurationMs: NonNegativeInt,
+  wallDurationMs: NonNegativeInt,
+  peakConcurrency: NonNegativeInt,
+  excludedWaitMs: NonNegativeInt,
+  sessionCount: NonNegativeInt,
+  subagentCount: NonNegativeInt,
+});
+export type OrchestrationV2WorkTimePeriodTotals = typeof OrchestrationV2WorkTimePeriodTotals.Type;
+
+export const OrchestrationV2WorkTimeSessionSummary = Schema.Struct({
+  threadId: ThreadId,
+  title: Schema.String,
+  provider: TrimmedNonEmptyString,
+  mainDurationMs: NonNegativeInt,
+  subagentsDurationMs: NonNegativeInt,
+  totalDurationMs: NonNegativeInt,
+  wallDurationMs: NonNegativeInt,
+  peakConcurrency: NonNegativeInt,
+  excludedWaitMs: NonNegativeInt,
+  mainTurnCount: NonNegativeInt,
+  subagentCount: NonNegativeInt,
+  activeAgentCount: NonNegativeInt,
+  lastActiveAtMs: NonNegativeInt,
+});
+export type OrchestrationV2WorkTimeSessionSummary =
+  typeof OrchestrationV2WorkTimeSessionSummary.Type;
+
+export const OrchestrationV2GetWorkTimeHistoryResult = Schema.Struct({
+  computedAtMs: NonNegativeInt,
+  timeZone: TrimmedNonEmptyString,
+  sinceDay: TrimmedNonEmptyString,
+  untilDay: TrimmedNonEmptyString,
+  resolution: Schema.Literals(["day", "hour"]),
+  totalDurationMs: NonNegativeInt,
+  mainDurationMs: NonNegativeInt,
+  subagentsDurationMs: NonNegativeInt,
+  wallDurationMs: NonNegativeInt,
+  peakConcurrency: NonNegativeInt,
+  excludedWaitMs: NonNegativeInt,
+  sessionCount: NonNegativeInt,
+  subagentCount: NonNegativeInt,
+  activeDays: NonNegativeInt,
+  activeAgentCount: NonNegativeInt,
+  buckets: Schema.Array(OrchestrationV2WorkTimeBucket),
+  periods: Schema.Array(OrchestrationV2WorkTimePeriodTotals),
+  sessions: Schema.Array(OrchestrationV2WorkTimeSessionSummary),
+});
+export type OrchestrationV2GetWorkTimeHistoryResult =
+  typeof OrchestrationV2GetWorkTimeHistoryResult.Type;
+
 const WORKFLOW_FILE_ERROR_MESSAGES = {
   "invalid-path": "Workflow files must be absolute paths with the expected extension.",
   "root-unavailable": "Workflow file root unavailable.",
@@ -5319,6 +5467,14 @@ export const OrchestrationV2RpcSchemas = {
   getNativeChildWork: {
     input: OrchestrationV2GetNativeChildWorkInput,
     output: OrchestrationV2GetNativeChildWorkResult,
+  },
+  getThreadWorkSummary: {
+    input: OrchestrationV2GetThreadWorkSummaryInput,
+    output: OrchestrationV2GetThreadWorkSummaryResult,
+  },
+  getWorkTimeHistory: {
+    input: OrchestrationV2GetWorkTimeHistoryInput,
+    output: OrchestrationV2GetWorkTimeHistoryResult,
   },
   getTurnItem: {
     input: OrchestrationV2GetTurnItemInput,

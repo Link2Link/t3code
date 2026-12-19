@@ -15,6 +15,7 @@ describe("thread details items", () => {
       items: { usage: false, repositories: false },
       usage: false,
       context: true,
+      agentTime: true,
       machineLoad: true,
       gitActions: false,
       openIn: false,
@@ -24,6 +25,7 @@ describe("thread details items", () => {
       items: { usage: false, retired: false, gitActions: true, openIn: true },
       usage: false,
       context: true,
+      agentTime: true,
       machineLoad: true,
       gitActions: true,
       openIn: true,
@@ -35,6 +37,7 @@ describe("thread details items", () => {
     });
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
+    expect(visibility.agentTime).toBe(row.agentTime);
     expect(visibility.machineLoad).toBe(row.machineLoad);
     expect(visibility.servers).toBe(true);
     expect(visibility.gitActions).toBe(row.gitActions);
@@ -70,6 +73,7 @@ describe("thread details items", () => {
       "tasks",
       "usage",
       "context",
+      "agentTime",
       "machineLoad",
       "environment",
       "workspace",

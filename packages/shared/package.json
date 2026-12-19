@@ -801,6 +801,14 @@
     "./turnFoldReplies": {
       "types": "./src/turnFoldReplies.ts",
       "import": "./src/turnFoldReplies.ts"
+    },
+    "./threadWorkSummary": {
+      "types": "./src/threadWorkSummary.ts",
+      "import": "./src/threadWorkSummary.ts"
+    },
+    "./workTimeHistory": {
+      "types": "./src/workTimeHistory.ts",
+      "import": "./src/workTimeHistory.ts"
     }
   },
   "scripts": {

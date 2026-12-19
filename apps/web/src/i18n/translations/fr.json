@@ -9300,6 +9300,7 @@
   "516ba3b741c07f77": "Paramètres de lancement du terminal non valides",
   "49413c094f376c9d": "Cet environnement n’a pas pu signaler son utilisation.",
   "78a3c5c5e2ef4710": "Cette connexion ne peut pas modifier les fils ni les projets.",
+  "e759c64e4a48cf83": "Cet environnement n'a pas pu signaler le temps de travail des agents.",
   "6299380f954608f7": "Impossible de joindre cet environnement. Réessayez.",
   "697606d455431465": "Ce lien de connexion est incomplet",
   "f3232d0fa98c4014": "Fermez cette page et relancez la connexion depuis votre agent.",
@@ -10840,6 +10841,93 @@
   "cc79e9adf707d227": ["Depuis ", ["sources"]],
   "bdcef6cf8a531442": [["label"], " : ", ["left"], " % restants sur ", ["accounts"], " comptes"],
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
+  "920053fe60ecce41": "<1s",
+  "ac87b82fec1cffac": "Agent principal",
+  "66b7cb8bedd9caa0": "Délégué",
+  "3dd04d04eb225dcf": "Sous-agent",
+  "79e1bbaaa6682c67": "Workflow",
+  "bf839dbebfa122cd": "Distant",
+  "fe020339fd6e9476": "Agent principal",
+  "eddbaf4c76cde680": ["Distant · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tour"],
+        "other": [["count"], " tours"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Temps de travail : ", ["duration"], " (", ["percent"], " %)"],
+  "64ef60f638a99563": [["duration"], " d'attente de saisie exclues"],
+  "60b8d975e1350c32": "Ouvrir le fil de l'agent",
+  "a069b8e067b76254": "En attente de votre réponse",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sous-agent"],
+        "other": [["count"], " sous-agents"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Temps des agents",
+  "0384fb2aa5ada725": ["Temps total des agents : ", ["duration"]],
+  "14de59e9d5608660": ["Agent principal : ", ["duration"], " (", ["percent"], " %)"],
+  "3a20408750ed5a52": ["Sous-agents : ", ["duration"], " (", ["percent"], " %)"],
+  "001667a67625ebe1": ["Temps réel : ", ["duration"], " · Parallélisme : ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Agent principal · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tour"],
+        "other": [["count"], " tours"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "En attente de votre réponse (chronomètre en pause)",
+  "0f8bf9c96f5dc5c4": [["count"], " actif(s)"],
+  "b96a68863ae66f21": [
+    "Agent principal ",
+    ["mainPercent"],
+    " %, sous-agents ",
+    ["subagentsPercent"],
+    " %"
+  ],
+  "ae29b7d2f72ee5c7": ["Temps cumulé des agents : ", ["duration"]],
+  "07666d7c51844529": "Principal",
+  "ccecbcdc212fb4c2": ["Efficacité parallèle : ", ["ratio"]],
+  "7f3998c13714fcf2": ["Temps réel ", ["wall"], " vs cumulé ", ["total"]],
+  "31da347a3c3f994f": ["Jusqu'à ", ["count"], " agents actifs simultanément"],
+  "fa6b3ad4927c1f38": "L'agent principal attend votre réponse (chronomètre en pause)",
+  "f74278b79d0bd025": "Répartition du temps des agents",
+  "7b507dfba0ab6b49": [
+    "Réel ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " parallèle"
+  ],
+  "f7a5183252d12edf": [
+    "Pic ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3484ce88f43275a5": "L’API Presse-papiers n’est pas disponible pour copier la demande à l’administrateur.",
   "2009fe299751c846": "Impossible de copier la demande à l’administrateur dans le presse-papiers.",
   "3dcd23340601462b": "Demande copiée",
@@ -10958,6 +11046,7 @@
       "v": "v"
     }
   ],
+  "3103cee4c4b4a123": "Voir l'historique quotidien",
   "df5fdc7a4d8c2be3": [
     "sur ",
     {
@@ -11468,6 +11557,7 @@
   "89b47ad6c14843e3": "Serveurs",
   "bc3eb65b3b8e1dd9": "Lignée",
   "ae019410a77801db": "Tâches de l’agent",
+  "dc0c649c92e4794f": "Temps des agents",
   "8adb8d5bf0dd8021": "Charge de la machine",
   "65ffeb57c792abf4": "Lignée et discussions annexes",
   "be81ceabbb653b72": ["Modification de ", ["label"]],
@@ -22406,6 +22496,7 @@
   "5adbe01453656c71": "Période d’utilisation",
   "8751a5e7387b6e20": "Métrique d’utilisation",
   "5261e23d30fab800": "Actualiser les limites",
+  "5fffd1da9dd52728": "Actualiser le temps de travail des agents",
   "956bbf714c7aa12a": "Actualiser l’utilisation",
   "d2da9b34a4ad54f6": "Connectez un environnement pour voir les limites.",
   "7c77c69eb7aa0d05": "Connectez un environnement pour voir l’utilisation.",
@@ -22554,6 +22645,75 @@
   "c11edf3b18611877": "Coût par heure et par fournisseur",
   "b29c533ced7a7884": "Tokens traités par jour et par fournisseur",
   "5785fd3d7b2b3e8d": "Coût par jour et par fournisseur",
+  "4f73bb754f116319": "Agent principal",
+  "8129e3659b8eaabd": "Temps de travail des agents par heure",
+  "3e434f8a7cbd734b": "Temps de travail des agents par jour",
+  "ac3a4a6b15321cb9": "Principal",
+  "78fd6b4fbfd33603": "Sous-agents",
+  "817be051a3fb969a": "Réel",
+  "e2cc8e5ec958c8df": "Temps de travail des agents",
+  "9b40f0a1e977c53e": "Sous-agents",
+  "cfce4be2aac06467": [["share"], " du total · Principal ", ["duration"]],
+  "23b593204a1e1878": "Temps réel",
+  "e6148481a247e0ef": ["Moy. ", ["ratio"], " · Pic ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Moy. ", ["ratio"]],
+  "c648d744967a392a": ["Jour pic · ", ["duration"]],
+  "ff7156770a7dc727": "Parallélisme moyen",
+  "f23822e6cc0c307e": "Concurrence max",
+  "a9346ae6fb2973e6": "Sessions",
+  "0f80253bfc75844a": "Répartition",
+  "797083a9b9bf03c4": [["date"], " · Temps de travail par heure"],
+  "58a21170a83d5445": "Regroupement du graphique",
+  "cec2f9982f6e7872": "Par fournisseur",
+  "4bad7a3be3b21fc2": "Principal / Sous-agents",
+  "4a315d8b9d677dcd": "Temps de travail des agents par jour",
+  "a02ef5dcf2afd9ed": "Sélectionnez un jour pour les détails · Plus foncé signifie plus de temps cumulé",
+  "0a62fb4f4874c1f0": "Temps cumulé des agents",
+  "193b624499f46a2a": "Aucun travail d'agent enregistré sur cette période.",
+  "eb936d9ca42833fe": "Part agent principal / sous-agents",
+  "92241c63abfcb1ed": "Répartition du temps de travail des agents",
+  "caa670839804bc39": "Temps de travail des agents par session",
+  "f7792b268ea00b80": ["Afficher ", ["count"], " de plus (", ["remaining"], " restants)"],
+  "2d97e4345b894457": "Temps de travail des agents par période",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " sous-agent"],
+        "other": [["formatted"], " sous-agents"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "À propos du temps de travail des agents",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " du temps · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " sous-agent"],
+        "other": [["formatted"], " sous-agents"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " du temps · Principal ", ["duration"]],
+  "185805f31c7c7a8d": "Temps total des agents",
+  "e4606a56bbef601c": "Temps de travail par rôle",
+  "a4cb5110d7f4db1b": ["Pic ", ["count"], "×"],
+  "e6e47f76ed68616d": "Temps de travail par fournisseur",
+  "8951fc74cc2eb122": "Session",
+  "4a5f8279bfeb98c9": "Parallèle",
+  "cc179544336c9988": "Sessions",
+  "94268bc4ada1d0c5": "Temps actif cumulé de l'agent principal et des sous-agents en parallèle (hors attentes d'approbation ou de réponse).",
+  "896b491ce2456c1d": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " d'attente d'entrée utilisateur exclus."
+  ],
   "5012753505e77a68": "Entrée",
   "28b61d66af6934a2": "Lecture du cache",
   "8a51da6d48b38844": "Écriture du cache",
@@ -22576,11 +22736,16 @@
   ],
   "bb73dd0d9c91a45a": "Mettez à jour le serveur pour faire correspondre des modèles",
   "00933e00ea3ba26b": "Impossible d’enregistrer. Réessayez.",
+  "c59bfbec7f2ae85a": "Temps",
   "99a4c3e88fad5453": "Limites",
   "d62deebbf56a21aa": "Dernières 24 h",
   "31d67745f32ff01e": "7 jours",
   "034099202926ab1d": "30 jours",
   "c641e18bae73f231": "90 jours",
+  "3eb762b4b1a6464e": "Autre",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Quitter sans enregistrer ? Vos modifications de ce fichier seront perdues.",
   "b2b0196ed100a298": "Modifications non enregistrées",
   "e2c568e32501dd8e": "Enregistré et en service",

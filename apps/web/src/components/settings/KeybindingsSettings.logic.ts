@@ -634,7 +634,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
 
 // Whole labels: search titles keep the encoded message, which cannot nest another one.
 const USAGE_COMMAND_LABELS: Record<
-  | (typeof METRIC_OPTIONS)[number]["command"]
+  | NonNullable<(typeof METRIC_OPTIONS)[number]["command"]>
   | NonNullable<(typeof WINDOW_OPTIONS)[number]["command"]>,
   string
 > = {

@@ -7,6 +7,7 @@ import { Atom } from "effect/reactivity";
 import {
   USAGE_CONTRACT_VERSION,
   type EnvironmentId,
+  type OrchestrationV2GetWorkTimeHistoryInput,
   type UsageProviderKind,
   type UsageSummaryInput,
 } from "@t3tools/contracts";
@@ -48,6 +49,7 @@ import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
 import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
 import { useUsage } from "../../state/usage";
+import { useWorkTimeHistory } from "../../state/workTimeHistory";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   currentLocalDateParts,
@@ -95,6 +97,8 @@ import { UsageProviderChart } from "./UsageProviderChart";
 import { UsageModelDialog, SpeedPremium } from "./UsageModelDialog";
 import { UsageMonthView, formatYearMonth } from "./UsageMonthView";
 import { UsageShareBar } from "./UsageShareBar";
+import { UsageWorkTimeMonthView } from "./UsageWorkTimeMonthView";
+import { UsageWorkTimeView } from "./UsageWorkTimeView";
 import {
   breakdownHourLabel,
   costTypeSegments,
@@ -143,6 +147,17 @@ function makeWindowForValue(
   if (value === "today") return makeTodayWindow();
   if (value === "month") return makeMonthWindow(calendarMonth.year, calendarMonth.month);
   return makeWindow(value, undefined, value === 1 ? "hour" : "day");
+}
+
+function toWorkTimeHistoryInput(input: UsageSummaryInput): OrchestrationV2GetWorkTimeHistoryInput {
+  return {
+    sinceDay: input.sinceDay,
+    untilDay: input.untilDay,
+    timeZone: input.timeZone,
+    resolution: input.resolution ?? "day",
+    ...(input.sinceTime === undefined ? {} : { sinceTime: input.sinceTime }),
+    ...(input.untilTime === undefined ? {} : { untilTime: input.untilTime }),
+  };
 }
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
@@ -237,6 +252,7 @@ export function UsagePage() {
   });
   const metric = preferences.metric;
   const showingLimits = metric === "limits";
+  const showingTime = metric === "time";
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [limitsNow, setLimitsNow] = useState(() => Date.now());
   const refreshingRef = useRef(false);
@@ -254,11 +270,22 @@ export function UsagePage() {
     isPartial,
     refresh,
   } = useUsage(window, selectedEnvironmentIds, hiddenProviders);
+  const workTimeInput = toWorkTimeHistoryInput(window);
+  const workTime = useWorkTimeHistory(
+    workTimeInput,
+    selectedEnvironmentIds,
+    hiddenProviders,
+    showingTime,
+  );
   const merged = shown?.merged ?? answeredUsage;
   const shownWindow = shown?.window ?? window;
-  const shownHourly = shownWindow.resolution === "hour";
-  const refreshingUsage = isRefreshing && !showingLimits;
+  const shownWorkTimeWindow = workTime.shown?.window ?? workTimeInput;
+  const activeWindow = showingTime ? shownWorkTimeWindow : shownWindow;
+  const shownHourly = activeWindow.resolution === "hour";
+  const refreshingUsage = isRefreshing && !showingLimits && !showingTime;
+  const refreshingWorkTime = isRefreshing && showingTime;
   const showingKept = shown !== null && shown.window !== window;
+  const showingWorkTimeKept = workTime.shown !== null && workTime.shown.window !== workTimeInput;
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const presentationsWithProviders = useAtomValue(
     environmentPresentations.presentationsWithProvidersAtom,
@@ -279,6 +306,15 @@ export function UsagePage() {
   const canReadDiagnostics = selectedEnvironments.some(
     (environment) => environment.canReadDiagnostics,
   );
+  const canReadWorkTime = workTime.selectedEnvironments.some(
+    (environment) => environment.canReadOrchestration,
+  );
+  const workTimeMerged = workTime.shown?.merged ?? workTime.merged;
+  const workTimeLoadingPartial =
+    showingWorkTimeKept ||
+    refreshingWorkTime ||
+    workTime.isPartial ||
+    workTime.selectedEnvironments.some((environment) => environment.isPending);
 
   const updatePreferences = (patch: Partial<UsagePagePreferences>) => {
     const nextPreferences = { ...preferences, ...patch };
@@ -404,7 +440,10 @@ export function UsagePage() {
     }
     refreshingRef.current = true;
     setIsRefreshing(true);
-    void refresh(nextWindow).finally(() => {
+    const refreshTask = showingTime
+      ? workTime.refresh(toWorkTimeHistoryInput(nextWindow))
+      : refresh(nextWindow);
+    void refreshTask.finally(() => {
       refreshingRef.current = false;
       setIsRefreshing(false);
     });
@@ -427,11 +466,11 @@ export function UsagePage() {
     if (showingLimits && connectedLimitsEnvironments) autoRefreshLimits();
   }, [showingLimits, connectedLimitsEnvironments]);
 
-  const days = enumerateDays(shownWindow.sinceDay, shownWindow.untilDay);
+  const days = enumerateDays(activeWindow.sinceDay, activeWindow.untilDay);
   const hours =
-    shownWindow.sinceTime === undefined || shownWindow.untilTime === undefined
+    activeWindow.sinceTime === undefined || activeWindow.untilTime === undefined
       ? []
-      : enumerateHourStarts(shownWindow.sinceTime, shownWindow.untilTime);
+      : enumerateHourStarts(activeWindow.sinceTime, activeWindow.untilTime);
   const showChatGptSharing =
     !hiddenProviders.has("codex") &&
     [...presentationsWithProviders].some(
@@ -452,11 +491,11 @@ export function UsagePage() {
   );
   const windowLabel = isMonthView
     ? formatYearMonth(calendarMonth.year, calendarMonth.month, locale)
-    : shownWindow.sinceDay === shownWindow.untilDay
-      ? formatDayShort(shownWindow.sinceDay, locale)
-      : shownHourly && shownWindow.sinceTime !== undefined && shownWindow.untilTime !== undefined
-        ? gt`${{ start: formatDateTimeShort(shownWindow.sinceTime, shownWindow.timeZone, hour12, locale) }} to ${{ end: formatDateTimeShort(shownWindow.untilTime, shownWindow.timeZone, hour12, locale) }}`
-        : gt`${{ start: formatDayShort(shownWindow.sinceDay, locale) }} to ${{ end: formatDayShort(shownWindow.untilDay, locale) }}`;
+    : activeWindow.sinceDay === activeWindow.untilDay
+      ? formatDayShort(activeWindow.sinceDay, locale)
+      : shownHourly && activeWindow.sinceTime !== undefined && activeWindow.untilTime !== undefined
+        ? gt`${{ start: formatDateTimeShort(activeWindow.sinceTime, activeWindow.timeZone, hour12, locale) }} to ${{ end: formatDateTimeShort(activeWindow.untilTime, activeWindow.timeZone, hour12, locale) }}`
+        : gt`${{ start: formatDayShort(activeWindow.sinceDay, locale) }} to ${{ end: formatDayShort(activeWindow.untilDay, locale) }}`;
   const chartReferenceTime =
     shownWindow.sinceDay === shownWindow.untilDay ? shownWindow.sinceTime : shownWindow.untilTime;
   const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.value === windowValue)?.label;
@@ -476,9 +515,9 @@ export function UsagePage() {
             selectedEnvironments={selectedEnvironments}
             selectedEnvironmentIds={selectedEnvironmentIds}
             onSelectionChange={setSelectedEnvironmentIds}
-            showUsageStatus={!showingLimits}
-            refreshing={refreshingUsage}
-            isPartial={isPartial}
+            showUsageStatus={!showingLimits && !showingTime}
+            refreshing={showingTime ? refreshingWorkTime : refreshingUsage}
+            isPartial={showingTime ? workTime.isPartial : isPartial}
             duplicateSources={merged.duplicateSources}
             contractMismatches={merged.contractMismatches}
             onOpenModelPrices={() => setPriceDialog({})}
@@ -538,9 +577,18 @@ export function UsagePage() {
         </ToggleGroup>
         <Button
           onClick={refreshWindow}
-          aria-label={showingLimits ? gt`Refresh limits` : gt`Refresh usage`}
+          aria-label={
+            showingLimits
+              ? gt`Refresh limits`
+              : showingTime
+                ? gt`Refresh agent work time`
+                : gt`Refresh usage`
+          }
           aria-busy={isRefreshing}
-          disabled={isRefreshing || (!showingLimits && !canReadDiagnostics)}
+          disabled={
+            isRefreshing ||
+            (!showingLimits && (showingTime ? !canReadWorkTime : !canReadDiagnostics))
+          }
           size="icon-sm"
           variant="ghost"
         >
@@ -601,9 +649,18 @@ export function UsagePage() {
         </Select>
         <Button
           onClick={refreshWindow}
-          aria-label={showingLimits ? gt`Refresh limits` : gt`Refresh usage`}
+          aria-label={
+            showingLimits
+              ? gt`Refresh limits`
+              : showingTime
+                ? gt`Refresh agent work time`
+                : gt`Refresh usage`
+          }
           aria-busy={isRefreshing}
-          disabled={isRefreshing || (!showingLimits && !canReadDiagnostics)}
+          disabled={
+            isRefreshing ||
+            (!showingLimits && (showingTime ? !canReadWorkTime : !canReadDiagnostics))
+          }
           size="icon-sm"
           variant="ghost"
         >
@@ -623,7 +680,7 @@ export function UsagePage() {
 
         <ScrollArea className="min-h-0 flex-1" observeContent>
           <WorkspacePageContainer width="wide">
-            {accessPrompts.length > 0 ? (
+            {!showingTime && accessPrompts.length > 0 ? (
               <UsageAccessQuestion prompts={accessPrompts} />
             ) : selectedEnvironments.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -641,6 +698,47 @@ export function UsagePage() {
                 hiddenProviders={hiddenProviders}
                 now={limitsNow}
               />
+            ) : showingTime ? (
+              workTime.shown === null ? (
+                <UsageSkeleton />
+              ) : !canReadWorkTime ? (
+                <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
+                  {workTime.selectedEnvironments.map((environment) => (
+                    <p key={environment.environmentId}>
+                      {workTime.selectedEnvironments.length > 1
+                        ? gt`${{ environment: environment.label }}: ${{ error: environment.error ?? gt`Unavailable` }}`
+                        : (environment.error ?? gt`Unavailable`)}
+                    </p>
+                  ))}
+                </div>
+              ) : isMonthView ? (
+                <UsageWorkTimeMonthView
+                  year={calendarMonth.year}
+                  month={calendarMonth.month}
+                  today={currentDate.today}
+                  isCurrentMonth={isCurrentMonth}
+                  merged={workTimeMerged}
+                  shownWindow={shownWorkTimeWindow}
+                  hour12={hour12}
+                  selectedEnvironmentIds={selectedEnvironmentIds}
+                  selectedEnvironments={workTime.shown.environments}
+                  hiddenProviders={hiddenProviders}
+                  loadingPartial={workTimeLoadingPartial}
+                  showEnvironmentLabel={workTime.selectedEnvironments.length > 1}
+                  onSelectMonth={stepCalendarMonth}
+                  onJumpToCurrentMonth={jumpToCurrentMonth}
+                />
+              ) : (
+                <UsageWorkTimeView
+                  merged={workTimeMerged}
+                  shownWindow={shownWorkTimeWindow}
+                  hour12={hour12}
+                  days={days}
+                  hours={hours}
+                  loadingPartial={workTimeLoadingPartial}
+                  showEnvironmentLabel={workTime.selectedEnvironments.length > 1}
+                />
+              )
             ) : shown === null ? (
               <UsageSkeleton />
             ) : !canReadDiagnostics ? (
@@ -691,7 +789,7 @@ export function UsagePage() {
           </WorkspacePageContainer>
         </ScrollArea>
       </div>
-      {showingLimits || isMonthView ? null : (
+      {showingLimits || showingTime || isMonthView ? null : (
         <UsageModelDialogHost
           models={merged.models}
           environments={shown?.environments ?? selectedEnvironments}

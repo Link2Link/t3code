@@ -9095,6 +9095,7 @@
   "516ba3b741c07f77": "Invalid terminal launch input",
   "49413c094f376c9d": "This environment could not report usage.",
   "78a3c5c5e2ef4710": "This connection cannot change threads or projects.",
+  "e759c64e4a48cf83": "This environment could not report agent work time.",
   "6299380f954608f7": "Could not reach this environment. Try again.",
   "697606d455431465": "This sign-in link is incomplete",
   "f3232d0fa98c4014": "Close this page and start the sign-in again from your agent.",
@@ -10606,6 +10607,89 @@
   "cc79e9adf707d227": ["From ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], "% left across ", ["accounts"], " accounts"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "920053fe60ecce41": "<1s",
+  "ac87b82fec1cffac": "Main agent",
+  "66b7cb8bedd9caa0": "Delegated",
+  "3dd04d04eb225dcf": "Subagent",
+  "79e1bbaaa6682c67": "Workflow",
+  "bf839dbebfa122cd": "Remote",
+  "fe020339fd6e9476": "Main agent",
+  "eddbaf4c76cde680": ["Remote · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " turn"],
+        "other": [["count"], " turns"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Work time: ", ["duration"], " (", ["percent"], "%)"],
+  "64ef60f638a99563": ["Excluded ", ["duration"], " waiting for input"],
+  "60b8d975e1350c32": "Open agent thread",
+  "a069b8e067b76254": "Waiting for you",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagent"],
+        "other": [["count"], " subagents"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Agent time",
+  "0384fb2aa5ada725": ["Total agent time: ", ["duration"]],
+  "14de59e9d5608660": ["Main agent: ", ["duration"], " (", ["percent"], "%)"],
+  "3a20408750ed5a52": ["Subagents: ", ["duration"], " (", ["percent"], "%)"],
+  "001667a67625ebe1": ["Wall time: ", ["duration"], " · Parallelism: ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Main agent · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " turn"],
+        "other": [["count"], " turns"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "Waiting for your response (timer paused)",
+  "0f8bf9c96f5dc5c4": [["count"], " active"],
+  "b96a68863ae66f21": ["Main agent ", ["mainPercent"], "%, subagents ", ["subagentsPercent"], "%"],
+  "ae29b7d2f72ee5c7": ["Cumulative agent time: ", ["duration"]],
+  "07666d7c51844529": "Main",
+  "ccecbcdc212fb4c2": ["Parallel efficiency: ", ["ratio"]],
+  "7f3998c13714fcf2": ["Wall time ", ["wall"], " vs cumulative ", ["total"]],
+  "31da347a3c3f994f": ["Up to ", ["count"], " agents worked at the same time"],
+  "fa6b3ad4927c1f38": "Main agent waiting for your response (timer paused)",
+  "f74278b79d0bd025": "Agent time breakdown",
+  "7b507dfba0ab6b49": [
+    "Wall",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "parallel"
+  ],
+  "f7a5183252d12edf": [
+    "Peak ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3484ce88f43275a5": "Clipboard API is unavailable while copying admin request.",
   "2009fe299751c846": "Failed to copy admin request to the clipboard.",
   "3dcd23340601462b": "Request copied",
@@ -10720,6 +10804,7 @@
     },
     " failed"
   ],
+  "3103cee4c4b4a123": "View daily history",
   "df5fdc7a4d8c2be3": [
     "on ",
     {
@@ -11230,6 +11315,7 @@
   "89b47ad6c14843e3": "Servers",
   "bc3eb65b3b8e1dd9": "Lineage",
   "ae019410a77801db": "Agent tasks",
+  "dc0c649c92e4794f": "Agent time",
   "8adb8d5bf0dd8021": "Machine load",
   "65ffeb57c792abf4": "Lineage and side chats",
   "be81ceabbb653b72": ["Editing ", ["label"]],
@@ -22014,6 +22100,7 @@
   "5adbe01453656c71": "Usage period",
   "8751a5e7387b6e20": "Usage metric",
   "5261e23d30fab800": "Refresh limits",
+  "5fffd1da9dd52728": "Refresh agent work time",
   "956bbf714c7aa12a": "Refresh usage",
   "d2da9b34a4ad54f6": "Connect an environment to see limits.",
   "7c77c69eb7aa0d05": "Connect an environment to see usage.",
@@ -22162,6 +22249,76 @@
   "c11edf3b18611877": "Hourly cost by provider",
   "b29c533ced7a7884": "Daily processed tokens by provider",
   "5785fd3d7b2b3e8d": "Daily cost by provider",
+  "4f73bb754f116319": "Main agent",
+  "8129e3659b8eaabd": "Hourly agent work time",
+  "3e434f8a7cbd734b": "Daily agent work time",
+  "ac3a4a6b15321cb9": "Main",
+  "78fd6b4fbfd33603": "Subagents",
+  "817be051a3fb969a": "Wall",
+  "e2cc8e5ec958c8df": "Agent work time",
+  "9b40f0a1e977c53e": "Subagents",
+  "cfce4be2aac06467": [["share"], " of total · Main ", ["duration"]],
+  "23b593204a1e1878": "Wall time",
+  "e6148481a247e0ef": ["Avg ", ["ratio"], " · Peak ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Avg ", ["ratio"]],
+  "c648d744967a392a": ["Peak day · ", ["duration"]],
+  "ff7156770a7dc727": "Avg parallelism",
+  "f23822e6cc0c307e": "Peak concurrency",
+  "a9346ae6fb2973e6": "Sessions",
+  "0f80253bfc75844a": "Breakdown",
+  "797083a9b9bf03c4": [["date"], " · Hourly agent work time"],
+  "58a21170a83d5445": "Chart grouping",
+  "cec2f9982f6e7872": "By provider",
+  "4bad7a3be3b21fc2": "Main / Subagents",
+  "4a315d8b9d677dcd": "Daily agent work time",
+  "a02ef5dcf2afd9ed": "Select a day for details · Darker cells mean longer cumulative work time",
+  "0a62fb4f4874c1f0": "Cumulative agent time",
+  "193b624499f46a2a": "No agent work recorded in this window.",
+  "eb936d9ca42833fe": "Main agent / subagents share",
+  "92241c63abfcb1ed": "Agent work time breakdown",
+  "caa670839804bc39": "Agent work time by session",
+  "f7792b268ea00b80": ["Show ", ["count"], " more (", ["remaining"], " left)"],
+  "2d97e4345b894457": "Agent work time by time period",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " subagent"],
+        "other": [["formatted"], " subagents"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "About agent work time",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " of time · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " subagent"],
+        "other": [["formatted"], " subagents"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " of time · Main ", ["duration"]],
+  "185805f31c7c7a8d": "Total agent time",
+  "e4606a56bbef601c": "Work time by role",
+  "a4cb5110d7f4db1b": ["Peak ", ["count"], "×"],
+  "e6e47f76ed68616d": "Work time by provider",
+  "8951fc74cc2eb122": "Session",
+  "4a5f8279bfeb98c9": "Parallel",
+  "cc179544336c9988": "Sessions",
+  "94268bc4ada1d0c5": "Cumulative active time across the main agent and parallel subagents (excluding human approval and question waits).",
+  "896b491ce2456c1d": [
+    "Excluded ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting for user input."
+  ],
   "5012753505e77a68": "Input",
   "28b61d66af6934a2": "Cache read",
   "8a51da6d48b38844": "Cache write",
@@ -22180,11 +22337,16 @@
   "ffcc98184d347eb2": ["Model mappings cannot form a cycle on ", ["target"], "."],
   "bb73dd0d9c91a45a": "Update server to map models",
   "00933e00ea3ba26b": "Could not save. Try again.",
+  "c59bfbec7f2ae85a": "Time",
   "99a4c3e88fad5453": "Limits",
   "d62deebbf56a21aa": "Past 24h",
   "31d67745f32ff01e": "7 days",
   "034099202926ab1d": "30 days",
   "c641e18bae73f231": "90 days",
+  "3eb762b4b1a6464e": "Other",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Leave without saving? Your changes to this file are lost.",
   "b2b0196ed100a298": "Unsaved changes",
   "e2c568e32501dd8e": "Saved and running",

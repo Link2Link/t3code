@@ -10224,6 +10224,7 @@
   "516ba3b741c07f77": "Nieprawidłowe dane wejściowe uruchomienia terminala",
   "49413c094f376c9d": "To środowisko nie mogło zgłosić użycia.",
   "78a3c5c5e2ef4710": "To połączenie nie może zmieniać wątków ani projektów.",
+  "e759c64e4a48cf83": "To środowisko nie mogło zaraportować czasu pracy agentów.",
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "697606d455431465": "Ten link logowania jest niekompletny",
   "f3232d0fa98c4014": "Zamknij tę stronę i rozpocznij logowanie ponownie ze swojego agenta.",
@@ -11791,6 +11792,99 @@
   "cc79e9adf707d227": ["Źródła: ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": pozostało ", ["left"], "% na ", ["accounts"], " kontach"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
+  "920053fe60ecce41": "<1s",
+  "ac87b82fec1cffac": "Główny agent",
+  "66b7cb8bedd9caa0": "Delegowany",
+  "3dd04d04eb225dcf": "Podagent",
+  "79e1bbaaa6682c67": "Przepływ pracy",
+  "bf839dbebfa122cd": "Zdalny",
+  "fe020339fd6e9476": "Główny agent",
+  "eddbaf4c76cde680": ["Zdalny · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tura"],
+        "few": [["count"], " tury"],
+        "many": [["count"], " tur"],
+        "other": [["count"], " tur"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Czas pracy: ", ["duration"], " (", ["percent"], "%)"],
+  "64ef60f638a99563": ["Wykluczono ", ["duration"], " oczekiwania na dane"],
+  "60b8d975e1350c32": "Otwórz wątek agenta",
+  "a069b8e067b76254": "Oczekuje na Ciebie",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " podagent"],
+        "few": [["count"], " podagentów"],
+        "many": [["count"], " podagentów"],
+        "other": [["count"], " podagentów"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Czas agentów",
+  "0384fb2aa5ada725": ["Łączny czas agentów: ", ["duration"]],
+  "14de59e9d5608660": ["Główny agent: ", ["duration"], " (", ["percent"], "%)"],
+  "3a20408750ed5a52": ["Podagenci: ", ["duration"], " (", ["percent"], "%)"],
+  "001667a67625ebe1": ["Czas rzeczywisty: ", ["duration"], " · Równoległość: ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Główny agent · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tura"],
+        "few": [["count"], " tury"],
+        "many": [["count"], " tur"],
+        "other": [["count"], " tur"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "Oczekiwanie na odpowiedź (licznik wstrzymany)",
+  "0f8bf9c96f5dc5c4": [["count"], " aktywnych"],
+  "b96a68863ae66f21": [
+    "Główny agent ",
+    ["mainPercent"],
+    "%, podagenci ",
+    ["subagentsPercent"],
+    "%"
+  ],
+  "ae29b7d2f72ee5c7": ["Skumulowany czas agentów: ", ["duration"]],
+  "07666d7c51844529": "Główny",
+  "ccecbcdc212fb4c2": ["Wydajność równoległa: ", ["ratio"]],
+  "7f3998c13714fcf2": ["Czas rzeczywisty ", ["wall"], " vs łącznie ", ["total"]],
+  "31da347a3c3f994f": ["Do ", ["count"], " agentów pracowało jednocześnie"],
+  "fa6b3ad4927c1f38": "Główny agent czeka na odpowiedź (licznik wstrzymany)",
+  "f74278b79d0bd025": "Podział czasu agentów",
+  "7b507dfba0ab6b49": [
+    "Rzeczywisty ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " równolegle"
+  ],
+  "f7a5183252d12edf": [
+    "Szczyt ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3484ce88f43275a5": "Clipboard API jest niedostępne podczas kopiowania żądania do administratora.",
   "2009fe299751c846": "Nie udało się skopiować żądania dla administratora do schowka.",
   "3dcd23340601462b": "Skopiowano żądanie",
@@ -11911,6 +12005,7 @@
     },
     " zakończone niepowodzeniem"
   ],
+  "3103cee4c4b4a123": "Zobacz historię dzienną",
   "df5fdc7a4d8c2be3": [
     "na ",
     {
@@ -12445,6 +12540,7 @@
   "89b47ad6c14843e3": "Serwery",
   "bc3eb65b3b8e1dd9": "Pochodzenie",
   "ae019410a77801db": "Zadania agenta",
+  "dc0c649c92e4794f": "Czas agentów",
   "8adb8d5bf0dd8021": "Obciążenie maszyny",
   "65ffeb57c792abf4": "Pochodzenie i czaty poboczne",
   "be81ceabbb653b72": ["Edytowanie ", ["label"]],
@@ -23959,6 +24055,7 @@
   "5adbe01453656c71": "Okres użycia",
   "8751a5e7387b6e20": "Metryka użycia",
   "5261e23d30fab800": "Odśwież limity",
+  "5fffd1da9dd52728": "Odśwież czas pracy agentów",
   "956bbf714c7aa12a": "Odśwież użycie",
   "d2da9b34a4ad54f6": "Połącz środowisko, aby zobaczyć limity.",
   "7c77c69eb7aa0d05": "Połącz środowisko, aby zobaczyć użycie.",
@@ -24115,6 +24212,80 @@
   "c11edf3b18611877": "Koszt godzinowy według dostawcy",
   "b29c533ced7a7884": "Dziennie przetworzone tokeny według dostawcy",
   "5785fd3d7b2b3e8d": "Koszt dzienny według dostawcy",
+  "4f73bb754f116319": "Główny agent",
+  "8129e3659b8eaabd": "Godzinowy czas pracy agentów",
+  "3e434f8a7cbd734b": "Dzienny czas pracy agentów",
+  "ac3a4a6b15321cb9": "Główny",
+  "78fd6b4fbfd33603": "Podagenci",
+  "817be051a3fb969a": "Rzeczywisty",
+  "e2cc8e5ec958c8df": "Czas pracy agentów",
+  "9b40f0a1e977c53e": "Podagenci",
+  "cfce4be2aac06467": [["share"], " całości · Główny ", ["duration"]],
+  "23b593204a1e1878": "Czas rzeczywisty",
+  "e6148481a247e0ef": ["Śr. ", ["ratio"], " · Szczyt ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Śr. ", ["ratio"]],
+  "c648d744967a392a": ["Dzień szczytowy · ", ["duration"]],
+  "ff7156770a7dc727": "Śr. równoległość",
+  "f23822e6cc0c307e": "Szczytowa współbieżność",
+  "a9346ae6fb2973e6": "Sesje",
+  "0f80253bfc75844a": "Podział",
+  "797083a9b9bf03c4": [["date"], " · Godzinowy czas pracy agentów"],
+  "58a21170a83d5445": "Grupowanie wykresu",
+  "cec2f9982f6e7872": "Wg dostawcy",
+  "4bad7a3be3b21fc2": "Główny / Podagenci",
+  "4a315d8b9d677dcd": "Dzienny czas pracy agentów",
+  "a02ef5dcf2afd9ed": "Wybierz dzień, aby zobaczyć szczegóły · Ciemniejsze komórki oznaczają dłuższy łączny czas pracy",
+  "0a62fb4f4874c1f0": "Łączny czas pracy agentów",
+  "193b624499f46a2a": "Brak zarejestrowanej pracy agentów w tym okresie.",
+  "eb936d9ca42833fe": "Udział główny agent / podagenci",
+  "92241c63abfcb1ed": "Podział czasu pracy agentów",
+  "caa670839804bc39": "Czas pracy agentów według sesji",
+  "f7792b268ea00b80": ["Pokaż jeszcze ", ["count"], " (pozostało ", ["remaining"], ")"],
+  "2d97e4345b894457": "Czas pracy agentów według okresu",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " podagent"],
+        "few": [["formatted"], " podagentów"],
+        "many": [["formatted"], " podagentów"],
+        "other": [["formatted"], " podagentów"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "Informacje o czasie pracy agentów",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " czasu · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " podagent"],
+        "few": [["formatted"], " podagentów"],
+        "many": [["formatted"], " podagentów"],
+        "other": [["formatted"], " podagentów"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " czasu · Główny ", ["duration"]],
+  "185805f31c7c7a8d": "Łączny czas agentów",
+  "e4606a56bbef601c": "Czas pracy według roli",
+  "a4cb5110d7f4db1b": ["Szczyt ", ["count"], "×"],
+  "e6e47f76ed68616d": "Czas pracy według dostawcy",
+  "8951fc74cc2eb122": "Sesja",
+  "4a5f8279bfeb98c9": "Równoległość",
+  "cc179544336c9988": "Sesje",
+  "94268bc4ada1d0c5": "Łączny aktywny czas pracy głównego agenta i równoległych podagentów (z wyłączeniem oczekiwania na zatwierdzenie lub odpowiedź).",
+  "896b491ce2456c1d": [
+    "Wykluczono ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " oczekiwania na dane od użytkownika."
+  ],
   "5012753505e77a68": "Wejście",
   "28b61d66af6934a2": "Odczyt cache",
   "8a51da6d48b38844": "Zapis cache",
@@ -24133,11 +24304,16 @@
   "ffcc98184d347eb2": ["Mapowania modeli nie mogą tworzyć cyklu na ", ["target"], "."],
   "bb73dd0d9c91a45a": "Zaktualizuj serwer, aby mapować modele",
   "00933e00ea3ba26b": "Nie udało się zapisać. Spróbuj ponownie.",
+  "c59bfbec7f2ae85a": "Czas",
   "99a4c3e88fad5453": "Limity",
   "d62deebbf56a21aa": "Ostatnie 24 godziny",
   "31d67745f32ff01e": "7 dni",
   "034099202926ab1d": "30 dni",
   "c641e18bae73f231": "90 dni",
+  "3eb762b4b1a6464e": "Inne",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Wyjść bez zapisywania? Twoje zmiany w tym pliku zostaną utracone.",
   "b2b0196ed100a298": "Niezapisane zmiany",
   "e2c568e32501dd8e": "Zapisane i uruchomione",
