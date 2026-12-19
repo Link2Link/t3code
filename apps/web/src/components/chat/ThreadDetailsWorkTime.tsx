@@ -734,7 +734,7 @@ export function ThreadDetailsWorkTime({
           </Tooltip>
         </div>
 
-        <CollapsiblePanel>
+        <CollapsiblePanel data-thread-details-work-time-breakdown>
           <div className="mt-1 border-t border-border/50 pt-1">
             <ul
               aria-label={gt`Agent time breakdown`}

@@ -39,6 +39,7 @@ function Card({
   automationRows = 0,
   serverOverflowRows = 0,
   issueListRows = 0,
+  workTimeBreakdownRows = 0,
 }: {
   threadRef: ScopedThreadRef;
   inline: boolean;
@@ -51,6 +52,8 @@ function Card({
   serverOverflowRows?: number;
   /** Rows of 100px that expanded linked issues add, which density ignores. */
   issueListRows?: number;
+  /** Rows of 100px that an expanded agent time breakdown adds, which density ignores. */
+  workTimeBreakdownRows?: number;
 }) {
   return (
     // The web root renders in StrictMode, which re-runs ref callbacks on every mount.
@@ -93,6 +96,12 @@ function Card({
               {issueListRows > 0 ? (
                 <div data-thread-details-issue-list style={{ height: issueListRows * 100 }} />
               ) : null}
+              {density === "full" && workTimeBreakdownRows > 0 ? (
+                <div
+                  data-thread-details-work-time-breakdown
+                  style={{ height: workTimeBreakdownRows * 100 }}
+                />
+              ) : null}
             </>
           )}
         </ThreadDetailsCard>
@@ -112,4 +121,20 @@ it("reopens after a normal close", async () => {
   await expect.element(page.getByText("Details for thread-b")).not.toBeInTheDocument();
   await setOpen(true);
   await expect.element(page.getByText("Details for thread-b")).toBeVisible();
+});
+
+it("keeps full density when an expanded agent time breakdown overflows the card height", async () => {
+  using fixture = setup();
+  await using screen = await render(
+    <Card threadRef={threadB} inline fixture={fixture} rows={3} workTimeBreakdownRows={0} />,
+  );
+  await act(() => useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true));
+  const panel = screen.container.querySelector<HTMLElement>('[data-thread-details-panel="inline"]');
+  expect(panel?.dataset.density).toBe("full");
+
+  // Expanding the breakdown pushes total DOM height well past the 400px card placement.
+  await screen.rerender(
+    <Card threadRef={threadB} inline fixture={fixture} rows={3} workTimeBreakdownRows={3} />,
+  );
+  await expect.poll(() => panel?.dataset.density).toBe("full");
 });
