@@ -53,6 +53,7 @@ import type {
   RuntimeRequestId,
   ScopedThreadRef,
   ServerProvider,
+  ServerProviderSlashCommand,
   ThreadId,
 } from "@t3tools/contracts";
 import {
@@ -155,7 +156,11 @@ import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threa
 import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
-import { useComposerMenuItems } from "./useComposerMenuItems";
+import {
+  BTW_COMMAND_DESCRIPTION,
+  SIDE_COMMAND_DESCRIPTION,
+  useComposerMenuItems,
+} from "./useComposerMenuItems";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
 import {
   type QueuedAttachmentContextBinding,
@@ -1324,6 +1329,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const selectedProviderSlashCommands = selectedProviderStatus
     ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
     : NO_PROVIDER_SLASH_COMMANDS;
+  const composerSlashCommands: ReadonlyArray<ServerProviderSlashCommand> =
+    props.sideChatAvailable === true && !props.sideChatDisabledReason
+      ? [
+          ...selectedProviderSlashCommands,
+          ...(["side", "btw"] as const)
+            .filter(
+              (name) =>
+                !selectedProviderSlashCommands.some(
+                  (command) => command.name.trim().toLowerCase() === name,
+                ),
+            )
+            .map((name) => ({
+              name,
+              description: m(name === "side" ? SIDE_COMMAND_DESCRIPTION : BTW_COMMAND_DESCRIPTION),
+            })),
+        ]
+      : selectedProviderSlashCommands;
   const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
     useProviderWorkspaceSnapshotRefresh({
       environmentId,
@@ -4977,6 +4999,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     <CollapsedComposerPromptPreview
                       prompt={prompt}
                       skills={selectedProviderSkills}
+                      slashCommands={composerSlashCommands}
                       contextRecords={composerContextRecords}
                       theme={resolvedTheme}
                     />
@@ -5163,6 +5186,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     buildContextClipboardFragment={buildContextClipboardFragmentStable}
                     importContextFragment={importContextFragmentStable}
                     skills={selectedProviderSkills}
+                    slashCommands={composerSlashCommands}
                     className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
                     onChange={onPromptChangeStable}
                     onCommandKeyDown={onComposerCommandKeyStable}

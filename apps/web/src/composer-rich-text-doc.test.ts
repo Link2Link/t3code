@@ -25,6 +25,7 @@ import {
   serializeEditorDoc,
   serializeSelection,
   skillChipReplacements,
+  slashCommandChipReplacements,
   stepCaretAcrossStyledEdge,
   surroundSelectionWithMark,
 } from "@t3tools/client-runtime/composer-editor/rich-text-doc";
@@ -60,6 +61,13 @@ const schema = getSchemaByResolvedExtensions(
       skillName: { default: "" },
       skillLabel: { default: "" },
       skillDescription: { default: null },
+    }),
+    stubAtom("composer-slash-command", {
+      commandName: { default: "" },
+      commandLabel: { default: "" },
+      commandDescription: { default: null },
+      commandInputHint: { default: null },
+      source: { default: "" },
     }),
     stubAtom("composer-model", {
       instanceId: { default: "" },
@@ -130,6 +138,13 @@ const plainSchema = getSchemaByResolvedExtensions(
       skillName: { default: "" },
       skillLabel: { default: "" },
       skillDescription: { default: null },
+    }),
+    stubAtom("composer-slash-command", {
+      commandName: { default: "" },
+      commandLabel: { default: "" },
+      commandDescription: { default: null },
+      commandInputHint: { default: null },
+      source: { default: "" },
     }),
     stubAtom("composer-model", {
       instanceId: { default: "" },
@@ -526,6 +541,67 @@ describe("model mention chips", () => {
     doc.check();
     expect(modelAttrs(doc)).toEqual(expected);
     expect(serializeEditorDoc(doc).value).toBe(value);
+  });
+});
+
+describe("slash command chips", () => {
+  const skillLabelFor = () => null;
+  const slashCommandMetaFor = (name: string) =>
+    name === "auto-commit"
+      ? { label: "auto-commit", description: "Auto commit changes", inputHint: null }
+      : null;
+  const slashAttrs = (doc: ProseMirrorNode) => {
+    const attrs: unknown[] = [];
+    doc.descendants((node) => {
+      if (node.type.name === "composer-slash-command") attrs.push(node.attrs);
+    });
+    return attrs;
+  };
+  const chip = {
+    commandName: "auto-commit",
+    commandLabel: "auto-commit",
+    commandDescription: "Auto commit changes",
+    commandInputHint: null,
+    source: "/auto-commit",
+  };
+
+  it.each([
+    ["/auto-commit ", [chip]],
+    ["  /auto-commit ship it", [chip]],
+    ["/auto-commit\nsecond line", [chip]],
+    ["/auto-commit", []],
+    ["/unknown ", []],
+    ["run /auto-commit now", []],
+    ["/etc/hosts check", []],
+    ["```\n/auto-commit \n```", []],
+  ])("chips only a known leading slash command followed by whitespace: %j", (value, expected) => {
+    const doc = ProseMirrorNode.fromJSON(
+      schema,
+      buildDocJson(value, skillLabelFor, { slashCommandMetaFor }),
+    );
+    doc.check();
+    expect(slashAttrs(doc)).toEqual(expected);
+    expect(serializeEditorDoc(doc).value).toBe(value);
+  });
+
+  it("downgrades a slash command chip when moved mid-sentence or when the provider drops it", () => {
+    const doc = ProseMirrorNode.fromJSON(
+      schema,
+      buildDocJson("/auto-commit ", skillLabelFor, { slashCommandMetaFor }),
+    );
+    expect(slashCommandChipReplacements(doc, slashCommandMetaFor)).toEqual([]);
+    expect(slashCommandChipReplacements(doc, () => null)).toHaveLength(1);
+
+    const shifted = doc.type.schema.node("doc", null, [
+      doc.type.schema.node("paragraph", null, [
+        doc.type.schema.text("hey "),
+        ...doc.firstChild!.content.content,
+      ]),
+    ]);
+    const downgrades = slashCommandChipReplacements(shifted, slashCommandMetaFor);
+    expect(downgrades).toHaveLength(1);
+    expect(downgrades[0]?.node.isText).toBe(true);
+    expect(downgrades[0]?.node.text).toBe("/auto-commit");
   });
 });
 

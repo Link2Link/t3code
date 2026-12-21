@@ -57,14 +57,24 @@ import { markdownMathRanges } from "./markdownMath.ts";
 
 export type SkillMeta = { label: string; description: string | null };
 
+export type SlashCommandMeta = {
+  label: string;
+  description: string | null;
+  inputHint?: string | null;
+};
+
 export type IsKnownModel = (instanceId: string, model: string) => boolean;
+
+export type SlashCommandMetaFor = (name: string) => SlashCommandMeta | null;
 
 interface ChipResolver {
   skill: (name: string) => SkillMeta | null;
   model: IsKnownModel;
+  slashCommand: SlashCommandMetaFor;
 }
 
 const NO_MODELS: IsKnownModel = () => false;
+const NO_SLASH_COMMANDS: SlashCommandMetaFor = () => null;
 
 const MARK_NESTING_ORDER: RichTextMark[] = ["strike", "bold", "italic", "code"];
 
@@ -858,6 +868,20 @@ function atomJsonForSegment(
       },
     };
   }
+  if (segment.type === "slash-command") {
+    const meta = chips.slashCommand(segment.name);
+    if (!meta) return null;
+    return {
+      type: "composer-slash-command",
+      attrs: {
+        commandName: segment.name,
+        commandLabel: meta.label,
+        commandDescription: meta.description,
+        commandInputHint: meta.inputHint ?? null,
+        source: segment.source,
+      },
+    };
+  }
   if (segment.type === "model") {
     if (!chips.model(segment.instanceId, segment.model)) return null;
     return {
@@ -949,9 +973,15 @@ export function buildTiptapContent(
     literalText?: boolean;
     literalLength?: number;
     isKnownModel?: IsKnownModel;
+    slashCommandMetaFor?: SlashCommandMetaFor;
+    allowSlashCommand?: boolean;
   },
 ): Record<string, unknown>[] {
-  const chips = { skill: skillLabelFor, model: options?.isKnownModel ?? NO_MODELS };
+  const chips = {
+    skill: skillLabelFor,
+    model: options?.isKnownModel ?? NO_MODELS,
+    slashCommand: options?.slashCommandMetaFor ?? NO_SLASH_COMMANDS,
+  };
   if (options?.literalText) {
     return value.split("\n").map((line) => ({
       type: "paragraph",
@@ -985,13 +1015,16 @@ export function buildTiptapContent(
   // Math stays editable source. Shield its commands and Markdown-like markers
   // from styling and context-chip parsing, then restore ordinary text nodes.
   const text = chunks
-    .map((chunk) => {
+    .map((chunk, chunkIndex) => {
       if ("source" in chunk) {
         atoms.push(textJsonForSpan(chunk.source, []));
         atomSources.push(chunk.source);
         return sentinel;
       }
-      return splitPromptIntoComposerSegments(chunk.text)
+      return splitPromptIntoComposerSegments(chunk.text, {
+        allowSlashCommand:
+          (options?.allowSlashCommand ?? true) && literal.length === 0 && chunkIndex === 0,
+      })
         .map((segment) => {
           if (segment.type === "text") return segment.text;
           const atom = atomJsonForSegment(segment, chips);
@@ -1223,7 +1256,12 @@ export function buildTiptapContent(
 export function buildDocJson(
   value: string,
   skillLabelFor: (name: string) => SkillMeta | null,
-  options?: { styling?: boolean; literalText?: boolean; isKnownModel?: IsKnownModel },
+  options?: {
+    styling?: boolean;
+    literalText?: boolean;
+    isKnownModel?: IsKnownModel;
+    slashCommandMetaFor?: SlashCommandMetaFor;
+  },
 ) {
   const content = buildTiptapContent(value, skillLabelFor, options);
   if (content.at(-1)?.type === "horizontalRule") content.push({ type: "paragraph" });
@@ -1258,6 +1296,7 @@ function readAtomSource(node: ProseMirrorNode): string {
     case "composer-secret":
     case "composer-mention":
     case "composer-model":
+    case "composer-slash-command":
     case "composer-citation":
     case "composer-context-reference":
       return typeof attrs.source === "string" ? attrs.source : "";
@@ -1949,7 +1988,39 @@ export interface SkillChipReplacement {
   node: ProseMirrorNode;
 }
 
-function isStaleChip(node: ProseMirrorNode, chips: ChipResolver): boolean {
+function isStaleSlashCommandChip(
+  node: ProseMirrorNode,
+  pos: number,
+  map: RichDocMap,
+  slashCommandMetaFor: SlashCommandMetaFor,
+): boolean {
+  const { commandName } = node.attrs as Record<string, unknown>;
+  if (typeof commandName !== "string" || commandName === "" || !slashCommandMetaFor(commandName)) {
+    return true;
+  }
+  const run = map.runs.find(
+    (candidate) =>
+      candidate.kind === "token" &&
+      candidate.nodeName === "composer-slash-command" &&
+      candidate.pmPos === pos,
+  );
+  if (!run) return true;
+  if (map.value.slice(0, run.mdStart).trim() !== "") return true;
+  const charAfter = map.value[run.mdStart + run.mdLen];
+  return charAfter !== undefined && /\S/.test(charAfter);
+}
+
+function isStaleChip(
+  node: ProseMirrorNode,
+  pos: number,
+  map: RichDocMap,
+  chips: ChipResolver,
+  slashCommandsOnly: boolean,
+): boolean {
+  if (node.type.name === "composer-slash-command") {
+    return isStaleSlashCommandChip(node, pos, map, chips.slashCommand);
+  }
+  if (slashCommandsOnly) return false;
   const { skillName, instanceId, model } = node.attrs as Record<string, unknown>;
   if (node.type.name === "composer-skill") {
     return typeof skillName === "string" && skillName !== "" && !chips.skill(skillName);
@@ -1958,32 +2029,35 @@ function isStaleChip(node: ProseMirrorNode, chips: ChipResolver): boolean {
   return false;
 }
 
-/**
- * Use the same Markdown token boundaries as draft restoration. Apply edits
- * last-first so positions stay valid and unrelated citation nodes keep their keys.
- */
-export function skillChipReplacements(
+function collectChipReplacements(
   doc: ProseMirrorNode,
-  skillLabelFor: (name: string) => SkillMeta | null,
-  isKnownModel: IsKnownModel = NO_MODELS,
+  chips: ChipResolver,
+  slashCommandsOnly: boolean,
 ): SkillChipReplacement[] {
-  const chips = { skill: skillLabelFor, model: isKnownModel };
   const schema = doc.type.schema;
+  const map = serializeEditorDoc(doc);
   const replacements: SkillChipReplacement[] = [];
   doc.descendants((node, pos) => {
-    if (!isStaleChip(node, chips)) return;
+    if (!isStaleChip(node, pos, map, chips, slashCommandsOnly)) return;
     replacements.push({
       from: pos,
       to: pos + node.nodeSize,
       node: schema.text(readAtomSource(node), node.marks),
     });
   });
-  const map = serializeEditorDoc(doc);
   let end = 0;
   for (const segment of splitPromptIntoComposerSegments(map.value)) {
     const start = end;
     end += segment.type === "text" ? segment.text.length : segment.source.length;
-    if (segment.type !== "skill" && segment.type !== "model") continue;
+    if (slashCommandsOnly) {
+      if (segment.type !== "slash-command") continue;
+    } else if (
+      segment.type !== "skill" &&
+      segment.type !== "model" &&
+      segment.type !== "slash-command"
+    ) {
+      continue;
+    }
     const atom = atomJsonForSegment(segment, chips);
     const type = atom && schema.nodes[atom.type];
     if (!atom || !type) continue;
@@ -1997,13 +2071,50 @@ export function skillChipReplacements(
     );
     if (!run) continue;
     const from = run.pmPos + (start - run.mdStart - run.openLen);
+    const existingMarks = doc.nodeAt(from)?.marks;
+    if (
+      segment.type === "slash-command" &&
+      existingMarks?.some(
+        (mark) => mark.type.name === "code" || mark.type.name === MARKDOWN_SOURCE_MARK,
+      )
+    ) {
+      continue;
+    }
     replacements.push({
       from,
       to: from + segment.source.length,
-      node: type.create(atom.attrs, null, doc.nodeAt(from)?.marks),
+      node: type.create(atom.attrs, null, existingMarks),
     });
   }
   return replacements.sort((left, right) => right.from - left.from);
+}
+
+/**
+ * Use the same Markdown token boundaries as draft restoration. Apply edits
+ * last-first so positions stay valid and unrelated citation nodes keep their keys.
+ */
+export function skillChipReplacements(
+  doc: ProseMirrorNode,
+  skillLabelFor: (name: string) => SkillMeta | null,
+  isKnownModel: IsKnownModel = NO_MODELS,
+  slashCommandMetaFor: SlashCommandMetaFor = NO_SLASH_COMMANDS,
+): SkillChipReplacement[] {
+  return collectChipReplacements(
+    doc,
+    { skill: skillLabelFor, model: isKnownModel, slashCommand: slashCommandMetaFor },
+    false,
+  );
+}
+
+export function slashCommandChipReplacements(
+  doc: ProseMirrorNode,
+  slashCommandMetaFor: SlashCommandMetaFor,
+): SkillChipReplacement[] {
+  return collectChipReplacements(
+    doc,
+    { skill: () => null, model: NO_MODELS, slashCommand: slashCommandMetaFor },
+    true,
+  );
 }
 
 // Run ends belong to the next run, except code ends must stay inside their closing fence.

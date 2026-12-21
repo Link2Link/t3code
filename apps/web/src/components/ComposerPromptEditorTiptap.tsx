@@ -43,6 +43,7 @@ import {
   type AssistantCitation,
   type ComposerContextClipboardFragment,
   type ServerProviderSkill,
+  type ServerProviderSlashCommand,
 } from "@t3tools/contracts";
 import {
   serializeAssistantCitation,
@@ -113,6 +114,7 @@ import {
   serializedMarkdownOffset,
   serializeSelection,
   skillChipReplacements,
+  slashCommandChipReplacements,
   splitOrLiftListItem,
   surroundSelectionWithMark,
   stepCaretAcrossStyledEdge,
@@ -120,6 +122,8 @@ import {
   type RichDocMap,
   type RichRun,
   type SkillMeta,
+  type SlashCommandMeta,
+  type SlashCommandMetaFor,
 } from "@t3tools/client-runtime/composer-editor/rich-text-doc";
 import {
   convertCodeFenceOnEnter,
@@ -149,7 +153,11 @@ import { fileDisplayName } from "@t3tools/shared/path";
 import { WorkspaceEntryTooltip } from "./chat/WorkspaceEntryIcon";
 import { SavedSecretChip } from "./chat/SavedSecretChip";
 import { FileTagChipContent } from "./chat/FileTagChip";
-import { SkillChipPopover, skillPopoverDescription } from "./chat/SkillInlineText";
+import {
+  SkillChipPopover,
+  SlashCommandChipPopover,
+  skillPopoverDescription,
+} from "./chat/SkillInlineText";
 import { AssistantCitationChip } from "./chat/AssistantCitationChip";
 import type { AssistantCitationSpeechTarget } from "./chat/AssistantCitationCommentEditor";
 import { HiddenThreadContext } from "./chat/backgroundThread";
@@ -229,6 +237,7 @@ export interface ComposerPromptEditorProps {
     | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
     | undefined;
   skills: ReadonlyArray<ServerProviderSkill>;
+  slashCommands?: ReadonlyArray<ServerProviderSlashCommand>;
   disabled: boolean;
   workspaceUnavailable?: boolean;
   placeholder: string;
@@ -351,6 +360,10 @@ function resolveAssistantCitationOccurrence(
 }
 
 const RichComposerSkillsContext = createContext<ReadonlyArray<ServerProviderSkill>>([]);
+const RichComposerSlashCommandsContext = createContext<ReadonlyArray<ServerProviderSlashCommand>>(
+  [],
+);
+const NO_SLASH_COMMANDS_LIST: ReadonlyArray<ServerProviderSlashCommand> = [];
 
 const SURROUND_CLOSE: Record<string, string> = {
   "(": ")",
@@ -529,6 +542,109 @@ const ComposerModelExtension = Node.create({
     return ReactNodeViewRenderer(ComposerModelNodeView);
   },
 });
+
+const ComposerSlashCommandExtension = Node.create({
+  name: "composer-slash-command",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      commandName: { default: "" },
+      commandLabel: { default: "" },
+      commandDescription: { default: null },
+      commandInputHint: { default: null },
+      source: { default: "" },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-composer-slash-command]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", { "data-composer-slash-command": "", ...HTMLAttributes }];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ComposerSlashCommandNodeView);
+  },
+});
+
+function findSlashCommandByName(
+  slashCommands: ReadonlyArray<ServerProviderSlashCommand>,
+  name: string,
+): ServerProviderSlashCommand | undefined {
+  const exact = slashCommands.find((candidate) => candidate.name === name);
+  if (exact) return exact;
+  const normalized = name.normalize("NFC").trim().toLowerCase();
+  return slashCommands.find(
+    (candidate) => candidate.name.normalize("NFC").trim().toLowerCase() === normalized,
+  );
+}
+
+function findSkillForSlashCommand(
+  skills: ReadonlyArray<ServerProviderSkill>,
+  name: string,
+): ServerProviderSkill | undefined {
+  const exact = skills.find(
+    (candidate) => candidate.name === name && isProviderSkillUserInvocable(candidate),
+  );
+  if (exact) return exact;
+  const normalized = name.normalize("NFC").trim().toLowerCase();
+  return skills.find(
+    (candidate) =>
+      candidate.name.normalize("NFC").trim().toLowerCase() === normalized &&
+      isProviderSkillUserInvocable(candidate),
+  );
+}
+
+/** Chip presentation for `/name` at prompt start, or null when the provider does not offer it. */
+function composerSlashCommandMeta(
+  slashCommands: ReadonlyArray<ServerProviderSlashCommand>,
+  skills: ReadonlyArray<ServerProviderSkill>,
+  name: string,
+): SlashCommandMeta | null {
+  const command = findSlashCommandByName(slashCommands, name);
+  if (!command) return null;
+  const skill = findSkillForSlashCommand(skills, command.name);
+  return {
+    label: command.name,
+    description:
+      command.description?.trim() || (skill ? skillPopoverDescription(skill) : null) || null,
+    inputHint: command.input?.hint?.trim() || null,
+  };
+}
+
+function ComposerSlashCommandNodeView({ node }: NodeViewProps) {
+  const actions = use(ComposerContextActionsContext);
+  const skills = use(RichComposerSkillsContext);
+  const slashCommands = use(RichComposerSlashCommandsContext);
+  const commandName = (node.attrs.commandName as string) ?? "";
+  const command = findSlashCommandByName(slashCommands, commandName);
+  const skill = findSkillForSlashCommand(skills, command?.name ?? commandName);
+  const label = command?.name || (node.attrs.commandLabel as string) || commandName;
+  const description =
+    command?.description?.trim() ||
+    (skill ? skillPopoverDescription(skill) : null) ||
+    ((node.attrs.commandDescription as string | null) ?? null);
+  const inputHint =
+    command?.input?.hint?.trim() || ((node.attrs.commandInputHint as string | null) ?? null);
+  return (
+    <NodeViewWrapper
+      as="span"
+      className={CHIP_NODE_SELECTION_CLASS_NAME}
+      data-composer-slash-command-chip="true"
+    >
+      <SlashCommandChipPopover
+        label={label}
+        description={description}
+        inputHint={inputHint}
+        onViewInstructions={
+          skill?.path && actions.environmentId ? () => actions.openMention(skill.path) : undefined
+        }
+      />
+    </NodeViewWrapper>
+  );
+}
 
 /** Chip presentation for `$name`, or null when the provider does not offer it to users. */
 function composerSkillMeta(
@@ -1165,9 +1281,25 @@ const isPersistentDraftKey = (draftKey: string) =>
 function replaceSkillChips(
   editor: TiptapEditor,
   replacements: ReturnType<typeof skillChipReplacements>,
+  options?: { readonly addToHistory?: boolean },
 ): void {
-  const transaction = editor.state.tr.setMeta("addToHistory", false);
+  const { from: oldFrom, to: oldTo, empty: wasEmpty } = editor.state.selection;
+  const transaction = editor.state.tr;
+  if (options?.addToHistory !== true) {
+    transaction.setMeta("addToHistory", false);
+  }
   for (const { from, to, node } of replacements) transaction.replaceWith(from, to, node);
+  if (wasEmpty) {
+    const assoc = replacements.some(({ from }) => oldFrom <= from) ? -1 : 1;
+    const mapped = transaction.mapping.map(oldFrom, assoc);
+    transaction.setSelection(TextSelection.create(transaction.doc, mapped));
+  } else if (oldFrom !== oldTo) {
+    const mappedFrom = transaction.mapping.map(oldFrom, 1);
+    const mappedTo = transaction.mapping.map(oldTo, -1);
+    transaction.setSelection(
+      TextSelection.create(transaction.doc, mappedFrom, Math.max(mappedFrom, mappedTo)),
+    );
+  }
   editor.view.dispatch(transaction);
 }
 
@@ -1264,6 +1396,7 @@ function createComposerExtensions(richText: boolean) {
     ComposerMentionExtension,
     ComposerSecretExtension,
     ComposerSkillExtension,
+    ComposerSlashCommandExtension,
     ComposerModelExtension,
     ComposerCitationExtension,
     ComposerContextReferenceExtension,
@@ -1368,6 +1501,7 @@ function ComposerPromptEditorTiptapInner(
     buildContextClipboardFragment,
     importContextFragment,
     skills,
+    slashCommands = NO_SLASH_COMMANDS_LIST,
     disabled,
     workspaceUnavailable = false,
     placeholder,
@@ -1412,8 +1546,11 @@ function ComposerPromptEditorTiptapInner(
 
   const { environmentId } = use(ComposerContextActionsContext);
   const modelKeys = useAtomValue(modelMentionKeysAtom(environmentId ?? ""));
-  // Stable so a skills or models refresh does not rerun the controlled-value effect.
+  // Stable so a skills, commands, or models refresh does not rerun the controlled-value effect.
   const skillLabelFor = useStableCallback((name: string) => composerSkillMeta(skills, name));
+  const slashCommandMetaFor = useStableCallback((name: string) =>
+    composerSlashCommandMeta(slashCommands, skills, name),
+  );
   const isKnownModel = useStableCallback((instanceId: string, model: string) =>
     modelKeys.has(modelMentionKey(instanceId, model)),
   );
@@ -1603,20 +1740,26 @@ function ComposerPromptEditorTiptapInner(
       return true;
     }
     let text = importPastedComposerText(paste, readCallbacks().importContextFragment);
-    const tokens = literalText ? [] : collectComposerPromptInlineTokens(`${text}\n`);
+    const pasteMap = serializeEditorDoc(view.state.doc);
+    const pasteOffset = onNewLine
+      ? flatToMarkdown(pasteMap, pmToFlat(pasteMap, newLineAt))
+      : flatToMarkdown(pasteMap, pmToFlat(pasteMap, view.state.selection.from));
+    const allowSlashCommand = pasteMap.value.slice(0, pasteOffset).trim() === "";
+    const tokens = literalText
+      ? []
+      : collectComposerPromptInlineTokens(`${text}\n`, { allowSlashCommand });
     const isChip = (token: (typeof tokens)[number] | undefined) =>
       token?.type === "secret" ||
       token?.type === "mention" ||
       (token?.type === "skill" && skillLabelFor(token.value) !== null) ||
+      (token?.type === "slash-command" && slashCommandMetaFor(token.value) !== null) ||
       (token?.type === "model" && isKnownModel(token.instanceId, token.model));
     const lastToken = tokens.at(-1);
     if (isChip(lastToken) && lastToken?.end === text.length) {
       text += " ";
     }
     if (!onNewLine && isChip(tokens[0]) && tokens[0]?.start === 0) {
-      const map = serializeEditorDoc(view.state.doc);
-      const offset = flatToMarkdown(map, pmToFlat(map, view.state.selection.from));
-      if (offset > 0 && !/\s/.test(map.value[offset - 1]!)) text = ` ${text}`;
+      if (pasteOffset > 0 && !/\s/.test(pasteMap.value[pasteOffset - 1]!)) text = ` ${text}`;
     }
     const { $from } = view.state.selection;
     const lineBefore = onNewLine
@@ -1631,7 +1774,14 @@ function ComposerPromptEditorTiptapInner(
       const nested = ["listItem", "taskItem", "blockquote"].some((name) =>
         hasAncestor($paste, name),
       );
-      const options = { styling: richText, literalText, literalLength, isKnownModel };
+      const options = {
+        styling: richText,
+        literalText,
+        literalLength,
+        isKnownModel,
+        slashCommandMetaFor,
+        allowSlashCommand,
+      };
       const pastedList =
         !onNewLine &&
         $paste.parentOffset === 0 &&
@@ -1646,7 +1796,15 @@ function ComposerPromptEditorTiptapInner(
       insertMarkdownParagraphs(
         text,
         skillLabelFor,
-        { styling: richText, blocks: !nested, literalText, literalLength, isKnownModel },
+        {
+          styling: richText,
+          blocks: !nested,
+          literalText,
+          literalLength,
+          isKnownModel,
+          slashCommandMetaFor,
+          allowSlashCommand,
+        },
         (content) => {
           editorInstance
             .chain()
@@ -2113,15 +2271,34 @@ function ComposerPromptEditorTiptapInner(
         },
       },
       onUpdate: ({ editor: updated, transaction }) => {
-        // Undo can restore a chip for a skill or model the environment no longer offers.
+        // Undo can restore a chip for a skill, command, or model the environment no longer offers.
         if (!literalText && isHistoryTransaction(transaction)) {
           const stale = skillChipReplacements(
             updated.state.doc,
             skillLabelFor,
             isKnownModel,
+            slashCommandMetaFor,
           ).filter(({ node }) => node.isText);
           if (stale.length > 0) {
             replaceSkillChips(updated, stale);
+            return;
+          }
+        }
+        if (
+          !literalText &&
+          transaction.docChanged &&
+          !isHistoryTransaction(transaction) &&
+          !updated.view.composing &&
+          !isApplyingControlledUpdateRef.current
+        ) {
+          const slashReplacements = slashCommandChipReplacements(
+            updated.state.doc,
+            slashCommandMetaFor,
+          );
+          if (slashReplacements.length > 0) {
+            // Downgrades clear invalid chip positions without creating an undo loop; upgrades stay undoable.
+            const hasPromotion = slashReplacements.some(({ node }) => !node.isText);
+            replaceSkillChips(updated, slashReplacements, { addToHistory: hasPromotion });
             return;
           }
         }
@@ -2314,7 +2491,12 @@ function ComposerPromptEditorTiptapInner(
       editor.view.updateState(restoredState);
       // Edits from another draft or answer were grouped last, so the next edit starts its own step.
       editor.view.dispatch(closeHistory(editor.state.tr));
-      const replacements = skillChipReplacements(editor.state.doc, skillLabelFor, isKnownModel);
+      const replacements = skillChipReplacements(
+        editor.state.doc,
+        skillLabelFor,
+        isKnownModel,
+        slashCommandMetaFor,
+      );
       if (replacements.length > 0) replaceSkillChips(editor, replacements);
     };
 
@@ -2351,6 +2533,7 @@ function ComposerPromptEditorTiptapInner(
                 styling: richText,
                 literalText,
                 isKnownModel,
+                slashCommandMetaFor,
               }),
             ),
             plugins: editor.state.plugins,
@@ -2370,6 +2553,7 @@ function ComposerPromptEditorTiptapInner(
                 styling: richText,
                 literalText,
                 isKnownModel,
+                slashCommandMetaFor,
               }),
             ),
             plugins: editor.state.plugins,
@@ -2379,7 +2563,12 @@ function ComposerPromptEditorTiptapInner(
     } else if (previousSnapshot.value !== value) {
       saveCitationDraft(editor, previousSnapshot.value, draftKey);
       editor.commands.setContent(
-        buildDocJson(value, skillLabelFor, { styling: richText, literalText, isKnownModel }),
+        buildDocJson(value, skillLabelFor, {
+          styling: richText,
+          literalText,
+          isKnownModel,
+          slashCommandMetaFor,
+        }),
         {
           emitUpdate: false,
         },
@@ -2429,6 +2618,7 @@ function ComposerPromptEditorTiptapInner(
     literalText,
     richText,
     skillLabelFor,
+    slashCommandMetaFor,
     isKnownModel,
     value,
   ]);
@@ -2472,17 +2662,18 @@ function ComposerPromptEditorTiptapInner(
     [editor],
   );
 
-  // Reconcile loaded or switched provider skills and models without rebuilding citation node views.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
+  // Reconcile loaded or switched provider skills, slash commands, and models without rebuilding citation node views.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces skill, slash command, and model chip nodes in the Tiptap document when the provider catalog loads or changes
   useEffect(() => {
     if (!editor || literalText) return;
     const replacements = skillChipReplacements(
       editor.state.doc,
       (name) => composerSkillMeta(skills, name),
       (instanceId, model) => modelKeys.has(modelMentionKey(instanceId, model)),
+      (name) => composerSlashCommandMeta(slashCommands, skills, name),
     );
     if (replacements.length > 0) replaceSkillChips(editor, replacements);
-  }, [editor, literalText, modelKeys, skills]);
+  }, [editor, literalText, modelKeys, skills, slashCommands]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
   useLayoutEffect(() => {
@@ -2690,48 +2881,50 @@ function ComposerPromptEditorTiptapInner(
 
   return (
     <RichComposerSkillsContext value={skills}>
-      <ComposerContextRecordsContext value={contextRecords}>
-        <ComposerCitationCommentContext value={citationCommentActions}>
-          <div
-            className={cn(
-              "relative grid grid-cols-[minmax(0,1fr)] font-(family-name:--font-composer,var(--font-sans)) text-(length:--font-size-prompt,var(--text-sm)) max-sm:pointer-coarse:text-(length:--font-size-prompt-touch)",
-              containerClassName,
-            )}
-          >
-            <EditorContent
-              editor={editor}
-              className="col-start-1 row-start-1"
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Control" ||
-                  event.key === "Meta" ||
-                  event.key === "Alt" ||
-                  event.key === "Shift"
-                ) {
-                  onPageScrollRelease?.();
-                }
-              }}
-              onKeyUp={(event) => onPageScrollKeyUp?.(event.key)}
-              onBlur={onPageScrollRelease}
-              onPasteCapture={onClipboardPasteCaptureStable}
-              onCopyCapture={(event) => handleCopyCut(event, false)}
-              onCutCapture={(event) => handleCopyCut(event, true)}
-            />
-            {isEmpty && contextRecords.size === 0 && placeholder ? (
-              <div
-                dir="auto"
-                className={cn(
-                  "pointer-events-none relative col-start-1 row-start-1 text-start leading-relaxed wrap-break-word text-placeholder",
-                  placeholderClassName,
-                )}
-              >
-                {placeholder}
-                {placeholderSuffix}
-              </div>
-            ) : null}
-          </div>
-        </ComposerCitationCommentContext>
-      </ComposerContextRecordsContext>
+      <RichComposerSlashCommandsContext value={slashCommands}>
+        <ComposerContextRecordsContext value={contextRecords}>
+          <ComposerCitationCommentContext value={citationCommentActions}>
+            <div
+              className={cn(
+                "relative grid grid-cols-[minmax(0,1fr)] font-(family-name:--font-composer,var(--font-sans)) text-(length:--font-size-prompt,var(--text-sm)) max-sm:pointer-coarse:text-(length:--font-size-prompt-touch)",
+                containerClassName,
+              )}
+            >
+              <EditorContent
+                editor={editor}
+                className="col-start-1 row-start-1"
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Control" ||
+                    event.key === "Meta" ||
+                    event.key === "Alt" ||
+                    event.key === "Shift"
+                  ) {
+                    onPageScrollRelease?.();
+                  }
+                }}
+                onKeyUp={(event) => onPageScrollKeyUp?.(event.key)}
+                onBlur={onPageScrollRelease}
+                onPasteCapture={onClipboardPasteCaptureStable}
+                onCopyCapture={(event) => handleCopyCut(event, false)}
+                onCutCapture={(event) => handleCopyCut(event, true)}
+              />
+              {isEmpty && contextRecords.size === 0 && placeholder ? (
+                <div
+                  dir="auto"
+                  className={cn(
+                    "pointer-events-none relative col-start-1 row-start-1 text-start leading-relaxed wrap-break-word text-placeholder",
+                    placeholderClassName,
+                  )}
+                >
+                  {placeholder}
+                  {placeholderSuffix}
+                </div>
+              ) : null}
+            </div>
+          </ComposerCitationCommentContext>
+        </ComposerContextRecordsContext>
+      </RichComposerSlashCommandsContext>
     </RichComposerSkillsContext>
   );
 }
@@ -2746,6 +2939,8 @@ function insertMarkdownParagraphs(
     literalText?: boolean;
     literalLength?: number;
     isKnownModel?: IsKnownModel;
+    slashCommandMetaFor?: SlashCommandMetaFor;
+    allowSlashCommand?: boolean;
   },
   insertContent: (content: JSONContent[] | JSONContent) => void,
 ): void {

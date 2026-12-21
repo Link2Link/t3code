@@ -1,6 +1,6 @@
 import "../../composer-markdown-math";
 import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
-import type { ServerProviderSkill } from "@t3tools/contracts";
+import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
@@ -14,6 +14,7 @@ import {
   MonitorIcon,
   MousePointerClickIcon,
   QuoteIcon,
+  SquareSlashIcon,
   TerminalIcon,
 } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
@@ -65,6 +66,7 @@ function resolvedContextRecord(
 export function CollapsedComposerPromptPreview(props: {
   prompt: string;
   skills: ReadonlyArray<ServerProviderSkill>;
+  slashCommands?: ReadonlyArray<ServerProviderSlashCommand>;
   contextRecords: ComposerDraftContextRecords;
   theme: Theme;
 }) {
@@ -135,6 +137,22 @@ function renderSegments(
           <ContextChip key={key} kind="skill">
             <SkillChipIcon />
             <ContextChipLabel>{formatProviderSkillDisplayName(skill)}</ContextChipLabel>
+          </ContextChip>
+        ) : (
+          segment.source
+        );
+      }
+      case "slash-command": {
+        const normalized = segment.name.normalize("NFC").trim().toLowerCase();
+        const command =
+          props.slashCommands?.find((candidate) => candidate.name === segment.name) ??
+          props.slashCommands?.find(
+            (candidate) => candidate.name.normalize("NFC").trim().toLowerCase() === normalized,
+          );
+        return command ? (
+          <ContextChip key={key} kind="skill">
+            <SquareSlashIcon aria-hidden="true" />
+            <ContextChipLabel>{command.name}</ContextChipLabel>
           </ContextChip>
         ) : (
           segment.source

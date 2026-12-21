@@ -12,7 +12,13 @@ import {
   getOrCreateComposerDraftPayloads,
 } from "@t3tools/client-runtime/composer-editor/draft-history-cache";
 
-import { EnvironmentId, MessageId, type ServerProviderSkill, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  MessageId,
+  type ServerProviderSkill,
+  type ServerProviderSlashCommand,
+  ThreadId,
+} from "@t3tools/contracts";
 import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
 import type { Editor } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
@@ -61,6 +67,7 @@ function Composer({
   value,
   richTextEnabled,
   skills,
+  slashCommands = [],
   onChange,
   onCommandKeyDown = () => false,
   importContextFragment,
@@ -73,6 +80,7 @@ function Composer({
   value: string;
   richTextEnabled: boolean;
   skills: ReadonlyArray<ServerProviderSkill>;
+  slashCommands?: ReadonlyArray<ServerProviderSlashCommand>;
   onChange?: ComposerPromptEditorProps["onChange"] | undefined;
   onCommandKeyDown?: ComposerPromptEditorProps["onCommandKeyDown"] | undefined;
   importContextFragment?: ComposerPromptEditorProps["importContextFragment"];
@@ -91,6 +99,7 @@ function Composer({
       richTextEnabled={richTextEnabled}
       contextRecords={new Map()}
       skills={skills}
+      slashCommands={slashCommands}
       disabled={disabled}
       placeholder={placeholder}
       placeholderSuffix={placeholderSuffix}
@@ -1179,3 +1188,35 @@ it.each([
     expect(editor.state.selection.anchor).toBe(collapsed ? end : 1);
   },
 );
+
+it("renders a known leading /command as a chip on live typing, preserves raw text, and downgrades if shifted", async () => {
+  const autoCommit: ServerProviderSlashCommand = {
+    name: "auto-commit",
+    description: "Stage and commit changes automatically.",
+  };
+  await using screen = await render(
+    <Composer value="" richTextEnabled skills={[]} slashCommands={[autoCommit]} />,
+  );
+  const editor = editorIn(screen.container);
+  await focusAt(editor, "end");
+  await userEvent.keyboard("/auto-commit");
+  expect(screen.container.querySelector("[data-composer-slash-command-chip]")).toBeNull();
+  expect(serializeEditorDoc(editor.state.doc).value).toBe("/auto-commit");
+
+  await userEvent.keyboard(" ");
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("[data-composer-slash-command-chip]")).not.toBeNull(),
+  );
+  expect(screen.container.querySelector("[data-composer-slash-command-chip]")?.textContent).toBe(
+    "auto-commit",
+  );
+  expect(serializeEditorDoc(editor.state.doc).value).toBe("/auto-commit ");
+
+  // Typing non-whitespace before the chip turns it back into plain text without jumping the caret.
+  await focusAt(editor, 1);
+  await userEvent.keyboard("run ");
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("[data-composer-slash-command-chip]")).toBeNull(),
+  );
+  expect(serializeEditorDoc(editor.state.doc).value).toBe("run /auto-commit ");
+});

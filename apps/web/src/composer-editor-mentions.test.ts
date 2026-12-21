@@ -115,6 +115,27 @@ describe("splitPromptIntoComposerSegments", () => {
     ]);
   });
 
+  it("splits leading slash commands followed by whitespace without matching paths or mid-text slashes", () => {
+    expect(splitPromptIntoComposerSegments("/auto-commit ship it")).toEqual([
+      { type: "slash-command", name: "auto-commit", source: "/auto-commit" },
+      { type: "text", text: " ship it" },
+    ]);
+    expect(splitPromptIntoComposerSegments("  /pstack:bro\nnext line")).toEqual([
+      { type: "text", text: "  " },
+      { type: "slash-command", name: "pstack:bro", source: "/pstack:bro" },
+      { type: "text", text: "\nnext line" },
+    ]);
+    expect(splitPromptIntoComposerSegments("/auto-commit")).toEqual([
+      { type: "text", text: "/auto-commit" },
+    ]);
+    expect(splitPromptIntoComposerSegments("/etc/hosts check")).toEqual([
+      { type: "text", text: "/etc/hosts check" },
+    ]);
+    expect(splitPromptIntoComposerSegments("run /auto-commit now")).toEqual([
+      { type: "text", text: "run /auto-commit now" },
+    ]);
+  });
+
   it.each([
     ["Paid $20 for [a.md](a.md) ($$x$$) ok", ["$$x$$"], ["mention"]],
     ["Use $review on [a.md](a.md) and **$$x$$** now", ["$$x$$"], ["skill", "mention"]],

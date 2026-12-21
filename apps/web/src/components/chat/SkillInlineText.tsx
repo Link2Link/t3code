@@ -3,6 +3,7 @@ import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkill
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { T, useGT } from "gt-react";
+import { SquareSlashIcon } from "lucide-react";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 
@@ -139,6 +140,44 @@ export function SkillChipPopover(props: {
       <div className="space-y-3 p-2 text-sm">
         <p className="font-medium">{props.label}</p>
         <p>{props.description || gt`No description is available for this skill.`}</p>
+        {props.onViewInstructions ? (
+          <PopoverClose
+            render={<Button variant="outline" size="sm" />}
+            onClick={props.onViewInstructions}
+          >
+            <T>View instructions</T>
+          </PopoverClose>
+        ) : null}
+      </div>
+    </ContextChipPopover>
+  );
+}
+
+export function SlashCommandChipPopover(props: {
+  label: string;
+  description: string | null | undefined;
+  inputHint?: string | null | undefined;
+  copyMarkdown?: string | undefined;
+  onViewInstructions: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const displayName = `/${props.label}`;
+  const trimmedDescription = props.description?.trim() || null;
+  const trimmedInputHint = props.inputHint?.trim() || null;
+  return (
+    <ContextChipPopover
+      kind="skill"
+      icon={<SquareSlashIcon aria-hidden="true" />}
+      label={props.label}
+      accessibleLabel={gt`Command ${{ label: displayName }}`}
+      copyMarkdown={props.copyMarkdown}
+    >
+      <div className="space-y-3 p-2 text-sm">
+        <p className="font-medium">{displayName}</p>
+        <p>{trimmedDescription || gt`No description is available for this command.`}</p>
+        {trimmedInputHint && trimmedInputHint !== trimmedDescription ? (
+          <p className="text-muted-foreground text-xs">{trimmedInputHint}</p>
+        ) : null}
         {props.onViewInstructions ? (
           <PopoverClose
             render={<Button variant="outline" size="sm" />}

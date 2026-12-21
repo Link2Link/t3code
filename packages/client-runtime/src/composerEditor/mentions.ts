@@ -31,6 +31,11 @@ export type ComposerPromptSegment =
       source: string;
     }
   | {
+      type: "slash-command";
+      name: string;
+      source: string;
+    }
+  | {
       type: "model";
       instanceId: string;
       model: string;
@@ -124,7 +129,29 @@ function withPastedSecretFiles(text: string, tokens: ReadonlyArray<ComposerInlin
   ].sort((left, right) => left.start - right.start);
 }
 
-export function collectComposerPromptInlineTokens(text: string) {
+// Leading `/command` waits for whitespace so typing `/auto` does not chip while completing `/auto-commit`.
+const LEADING_SLASH_COMMAND_PATTERN = /^(\s*)(\/([\p{L}\p{N}][\p{L}\p{M}\p{N}_:.-]*))(?=\s)/u;
+
+function collectSlashCommandTokens(
+  text: string,
+  taken: ReadonlyArray<{ start: number; end: number }>,
+) {
+  const match = LEADING_SLASH_COMMAND_PATTERN.exec(text);
+  if (!match) return [];
+  const start = match[1]!.length;
+  const source = match[2]!;
+  const value = match[3]!;
+  const end = start + source.length;
+  if (taken.some((range) => start < range.end && end > range.start)) {
+    return [];
+  }
+  return [{ type: "slash-command" as const, value, source, start, end }];
+}
+
+export function collectComposerPromptInlineTokens(
+  text: string,
+  options?: { readonly allowSlashCommand?: boolean },
+) {
   const inlineTokens = withPastedSecretFiles(
     text,
     collectComposerInlineTokens(text, { findMath: markdownMathRanges }),
@@ -136,28 +163,40 @@ export function collectComposerPromptInlineTokens(text: string) {
       : [...inlineTokens, ...models].sort((left, right) => left.start - right.start);
   const citations = collectAssistantCitations(text);
   const references = collectComposerContextReferences(text);
-  if (citations.length === 0 && references.length === 0) return tokens;
 
   // An unfinished @ mention can otherwise consume the start of a link label.
   const links = [
     ...citations.map((match) => ({ ...match, type: "citation" as const })),
     ...references.map((match) => ({ ...match, type: "context-reference" as const })),
   ];
-  return [
-    ...tokens.filter(
-      (token) => !links.some((link) => token.start < link.end && token.end > link.start),
-    ),
-    ...links,
-  ].sort((left, right) => left.start - right.start);
+  const merged =
+    links.length === 0
+      ? tokens
+      : [
+          ...tokens.filter(
+            (token) => !links.some((link) => token.start < link.end && token.end > link.start),
+          ),
+          ...links,
+        ].sort((left, right) => left.start - right.start);
+  if (options?.allowSlashCommand === false) return merged;
+  const slashCommands = collectSlashCommandTokens(text, [
+    ...merged,
+    ...composerMathRanges(text, markdownMathRanges),
+  ]);
+  if (slashCommands.length === 0) return merged;
+  return [...slashCommands, ...merged].sort((left, right) => left.start - right.start);
 }
 
-function splitPromptTextIntoComposerSegments(text: string): ComposerPromptSegment[] {
+function splitPromptTextIntoComposerSegments(
+  text: string,
+  options?: { readonly allowSlashCommand?: boolean },
+): ComposerPromptSegment[] {
   const segments: ComposerPromptSegment[] = [];
   if (!text) {
     return segments;
   }
 
-  const tokenMatches = collectComposerPromptInlineTokens(text);
+  const tokenMatches = collectComposerPromptInlineTokens(text, options);
   let cursor = 0;
   for (const match of tokenMatches) {
     if (match.start < cursor) {
@@ -239,6 +278,9 @@ export function selectionTouchesMentionBoundary(
   });
 }
 
-export function splitPromptIntoComposerSegments(prompt: string): ComposerPromptSegment[] {
-  return splitPromptTextIntoComposerSegments(prompt);
+export function splitPromptIntoComposerSegments(
+  prompt: string,
+  options?: { readonly allowSlashCommand?: boolean },
+): ComposerPromptSegment[] {
+  return splitPromptTextIntoComposerSegments(prompt, options);
 }
