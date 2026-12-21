@@ -2,7 +2,7 @@ import type { SpeechSynthesisProvider, SpeechSynthesisRequest } from "@t3tools/c
 import {
   encodeSpeechPcmRequest,
   speechPcm16ToFloat32,
-  type SpeechPcm,
+  type SpeechUpload,
 } from "@t3tools/shared/speech";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import {
   CloudSpeechError,
   DoubaoSpeechError,
+  EnvironmentInternalError,
   EnvironmentRequestInvalidError,
   OpenRouterSignInError,
   QwenSpeechError,
@@ -42,6 +43,7 @@ import { executeAuthenticatedEnvironmentHttpRequest } from "../state/environment
 import { VoiceTranscriptionError } from "./transcription.ts";
 
 const INFERENCE_OR_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
+const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 const isCloudSpeechError = Schema.is(CloudSpeechError);
 const isDoubaoSpeechError = Schema.is(DoubaoSpeechError);
@@ -203,7 +205,7 @@ export const getOpenRouterSignInStatus = (prepared: PreparedConnection, state: s
   });
 
 // Older servers read only Float32, so 16-bit PCM is widened for them before upload.
-const uploadablePcm = (prepared: PreparedConnection, pcm: SpeechPcm) =>
+const uploadableAudio = (prepared: PreparedConnection, pcm: SpeechUpload) =>
   "s16le" in pcm && prepared.descriptor?.capabilities.voicePcm16 !== true
     ? speechPcm16ToFloat32(pcm.s16le)
     : pcm;
@@ -211,7 +213,7 @@ const uploadablePcm = (prepared: PreparedConnection, pcm: SpeechPcm) =>
 export const transcribeCloudPcm = (
   prepared: PreparedConnection,
   provider: CloudSpeechProvider,
-  pcm: SpeechPcm,
+  pcm: SpeechUpload,
   options: SpeechTranscriptionOptions,
   canSend: () => boolean,
   model?: CloudSpeechModelId,
@@ -229,7 +231,7 @@ export const transcribeCloudPcm = (
         headers,
         params: { provider },
         query,
-        payload: encodeSpeechPcmRequest(uploadablePcm(prepared, pcm), options),
+        payload: encodeSpeechPcmRequest(uploadableAudio(prepared, pcm), options),
       }),
   }).pipe(
     Effect.mapError((error) =>
@@ -317,7 +319,7 @@ export const setDoubaoSpeechConfig = (
 
 export const transcribeDoubaoPcm = (
   prepared: PreparedConnection,
-  pcm: SpeechPcm,
+  pcm: SpeechUpload,
   options: SpeechTranscriptionOptions,
   canSend: () => boolean,
 ) =>
@@ -331,7 +333,7 @@ export const transcribeDoubaoPcm = (
     run: ({ client, headers }) =>
       client.transcribeDoubao({
         headers,
-        payload: encodeSpeechPcmRequest(uploadablePcm(prepared, pcm), options),
+        payload: encodeSpeechPcmRequest(uploadableAudio(prepared, pcm), options),
       }),
   }).pipe(
     Effect.mapError((error) =>
@@ -395,7 +397,7 @@ export const setQwenSpeechConfig = (
 
 export const transcribeQwenPcm = (
   prepared: PreparedConnection,
-  pcm: SpeechPcm,
+  pcm: SpeechUpload,
   options: SpeechTranscriptionOptions,
   canSend: () => boolean,
 ) =>
@@ -409,7 +411,7 @@ export const transcribeQwenPcm = (
     run: ({ client, headers }) =>
       client.transcribeQwen({
         headers,
-        payload: encodeSpeechPcmRequest(uploadablePcm(prepared, pcm), options),
+        payload: encodeSpeechPcmRequest(uploadableAudio(prepared, pcm), options),
       }),
   }).pipe(
     Effect.mapError((error) =>
@@ -491,7 +493,7 @@ export const cancelEnvironmentSpeechModelDownload = (
 
 export const transcribeEnvironmentPcm = (
   prepared: PreparedConnection,
-  pcm: SpeechPcm,
+  pcm: SpeechUpload,
   options: SpeechTranscriptionOptions,
   canSend: () => boolean,
 ) =>
@@ -505,7 +507,7 @@ export const transcribeEnvironmentPcm = (
     run: ({ client, headers }) =>
       client.transcribe({
         headers,
-        payload: encodeSpeechPcmRequest(uploadablePcm(prepared, pcm), options),
+        payload: encodeSpeechPcmRequest(uploadableAudio(prepared, pcm), options),
       }),
   });
 
@@ -734,6 +736,12 @@ export const prepareSpeechSynthesis = (prepared: PreparedConnection, model: stri
 /** The environment refused because another model's download, link or removal is running. */
 export const isSpeechModelBusyError = (error: unknown) =>
   isEnvironmentRequestInvalidError(error) && error.reason === "speech_busy";
+
+/** A server-supplied reason a model download failed, when safe to show directly. */
+export const speechModelDownloadErrorDetail = (error: unknown) => {
+  const detail = isEnvironmentInternalError(error) ? error.detail?.trim() : undefined;
+  return detail || undefined;
+};
 
 export const downloadSpeechSynthesisModel = (prepared: PreparedConnection, modelId: string) =>
   request({

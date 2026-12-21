@@ -3323,6 +3323,15 @@
   "b069ded57ef01684": "Przejrzyj teksty wprowadzenia",
   "01f591cca48d38b4": "Przenieś edytor na nowe API",
   "10205cfa484b5416": "Sprawdź, dlaczego pasek boczny skacze przy zmianie rozmiaru okna w widoku podzielonym",
+  "cbf47c59b0ae22c4": "Zalogowano",
+  "a41f942a5d5544d7": "Wymagają logowania",
+  "c7b3ae5f93e6f973": "Inne serwery",
+  "e68dd637d9cfef4e": "Brama MCP jest wyłączona, więc nie możesz się tu zalogować.",
+  "ebdbdde697bb064d": "Brama MCP jest wyłączona, więc agenci nie korzystają z tych logowań.",
+  "8fe865d8891b046f": "Brama MCP jest wyłączona. Włącz ją w Laboratorium, aby korzystać tu z logowań.",
+  "d6064ab3de2ceb9b": "Zapomnieć tę próbę wysłania?",
+  "95f6e6eb39eb739a": "Nie potwierdzono dostarczenia wiadomości. Pierwotna wiadomość może jeszcze dotrzeć.",
+  "5862b59a59f2ffb3": "Wersja robocza zostanie tutaj. Jeśli zapomnisz tę próbę, ponowne wysłanie rozpocznie osobny czat boczny.",
   "df4fdf30955a7955": "Kompaktowanie przed wygaśnięciem cache…",
   "01072a167f10eb08": "Kompaktowanie…",
   "cd7b04b6cf312a8e": "Automatycznie skompaktowano przed wygaśnięciem cache",
@@ -4342,10 +4351,6 @@
   "b194c0c461e28712": ["Opinia wysłana do OpenAI.\n\nIdentyfikator wątku: `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Nie udało się wysłać opinii do OpenAI.\n\n", ["errorMessage"]],
   "4f6f8b15315d1da7": "Wystąpił błąd.",
-  "7c3356f5c9b20257": "<1 min",
-  "be0b1613de92e6ea": [["count"], " min"],
-  "2623428ac6566efa": [["count"], " godz."],
-  "0494da6b334ce1dc": [["count"], " d."],
   "99176868269d7231": "Więcej",
   "768276567a03861e": "Dokończ",
   "9d8419ae066f8832": "Zmień kolejność",
@@ -6637,6 +6642,7 @@
   "68a6002c522ab033": ["Odczytano plik +", ["count"], " więcej"],
   "27b24e3e8eaada60": ["Odczytano ", ["path"], " +", ["count"], " więcej"],
   "1eda8f0046341481": ["Odczytano ", ["path"]],
+  "9934be8a15d616f3": [["amount"], " (częściowo)"],
   "730cbd27813906fc": [
     [
       "count",
@@ -8758,6 +8764,7 @@
   "08ff4b5e32bc46b8": "Brak pasujących projektów.",
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
+  "2c9a9539e606d4fd": "Brak wątków w wybranych środowiskach",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
   "5a1318ba39deca58": [
     {
@@ -9923,6 +9930,19 @@
   "3b890173a6021412": "Zaktualizuj serwer tego środowiska, aby zmieniać kolejność aktywnych wątków.",
   "54604e3f4e62f601": ["Odpiąć grupę \"", ["name"], "\"?"],
   "a7c968e6e1d16e87": "To przeniesie wątki grupy poza sekcję przypiętych.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Odepnąć ", ["count"], " wątki?"],
+        "many": ["Odepnąć ", ["count"], " wątków?"],
+        "one": ["Odepnąć ", ["count"], " wątek?"],
+        "other": ["Odepnąć ", ["count"], " wątków?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "To przeniesie te wątki poza sekcję przypiętych.",
   "d1b05dce314d9c1e": "Odepnąć wątek \\\"ten wątek\\\"?",
   "d76787f796274a3c": ["Odepnąć wątek \\\"", ["title"], "\\\"?"],
   "6695b76e97426e7a": "To przeniesie wątek poza sekcję przypiętych.",
@@ -10224,7 +10244,6 @@
   "516ba3b741c07f77": "Nieprawidłowe dane wejściowe uruchomienia terminala",
   "49413c094f376c9d": "To środowisko nie mogło zgłosić użycia.",
   "78a3c5c5e2ef4710": "To połączenie nie może zmieniać wątków ani projektów.",
-  "e759c64e4a48cf83": "To środowisko nie mogło zaraportować czasu pracy agentów.",
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "697606d455431465": "Ten link logowania jest niekompletny",
   "f3232d0fa98c4014": "Zamknij tę stronę i rozpocznij logowanie ponownie ze swojego agenta.",
@@ -10379,6 +10398,11 @@
   "984c25ffcae69300": "Dodaj backend",
   "08570ee0982df89d": "Parowanie...",
   "3bbae7c96b6cbfc3": "Otwórz aplikację",
+  "b2df1f5aabfaddb7": "Dodaj do wiadomości",
+  "27418c5d14b935cf": "Użyj liter, cyfr i podkreśleń, zaczynając od litery lub podkreślenia.",
+  "706af922fb7e59d9": "Ta wiadomość ma już klucz o tej nazwie.",
+  "cabc718fa1a5c436": "Wartość",
+  "34aabf4a37fed1e5": "Dodaj sekret",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -10608,11 +10632,13 @@
   ],
   "a13e3bbafd7c8946": "Załącz pliki",
   "0ebf9046d78c81e0": "Załącz pliki lub folder",
+  "6b9a9acebe42c1e4": "Załącz",
+  "e5c66582b2bd9e12": "Załącz pliki lub sekret",
   "3e04fb123bbf31b4": "Nie udało się zapisać załącznika szkicu lokalnie; może zostać utracony przy nawigacji.",
   "81709882b9996586": "Załącz pliki",
-  "4b560e8031503fc3": "Załącz pliki lub folder",
   "5f1018e6ac1d0b37": "Pliki…",
   "5170ee5a3814cc69": "Folder…",
+  "faa1b39d65f7cb62": "Sekret…",
   "7f8baa751c911108": "Szczegóły informacji",
   "40a8b4e2270637a2": ["Pokaż pełny tytuł: ", ["title"]],
   "2deeb2e7526036bb": "Pokaż szczegóły tytułu",
@@ -11162,28 +11188,9 @@
   "af6bc7ae73374c91": "Wczytywanie historii pracy",
   "015a485547489ae6": "Nie ma jeszcze wiadomości",
   "70267e0b78c1df51": "Wyślij wiadomość, aby rozpocząć rozmowę.",
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "t": "ArrowRightIcon",
-      "i": 3
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " tokenów"
-  ],
-  "1ef62b9636671aea": [
-    "Skompaktowano kontekst ",
+  "34cd7ecdba15034c": "Kontekst skompaktowany",
+  "6e66ea25a61c51a4": [
+    "(",
     {
       "i": 1,
       "v": "v"
@@ -11196,7 +11203,7 @@
       "i": 3,
       "v": "v"
     },
-    " tokenów"
+    " tokenów)"
   ],
   "5e304d3afa0b58f1": "Ucięte przez sterowanie",
   "a060187e70ab99ff": "Nowy model",
@@ -11448,8 +11455,6 @@
   "255a537ab23ddd2d": "Ten wątek nie jest już dostępny.",
   "40e1974e273b1144": ["Umiejętność ", ["label"]],
   "0b63f56d3b1ca80b": "Brak opisu dla tej umiejętności.",
-  "3195768711e56fce": ["Polecenie ", ["label"]],
-  "42ba85e3f9a4a40b": "Brak opisu dla tego polecenia.",
   "274e087f814611a7": "Zobacz instrukcje",
   "9f8cb9c969a72070": "Skopiuj migawkę",
   "7fd226b539c077b0": "Dane dostępności",
@@ -11794,99 +11799,6 @@
   "cc79e9adf707d227": ["Źródła: ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": pozostało ", ["left"], "% na ", ["accounts"], " kontach"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
-  "920053fe60ecce41": "<1s",
-  "ac87b82fec1cffac": "Główny agent",
-  "66b7cb8bedd9caa0": "Delegowany",
-  "3dd04d04eb225dcf": "Podagent",
-  "79e1bbaaa6682c67": "Przepływ pracy",
-  "bf839dbebfa122cd": "Zdalny",
-  "fe020339fd6e9476": "Główny agent",
-  "eddbaf4c76cde680": ["Zdalny · ", ["label"]],
-  "cafa73502ce09dbd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " tura"],
-        "few": [["count"], " tury"],
-        "many": [["count"], " tur"],
-        "other": [["count"], " tur"]
-      }
-    ]
-  ],
-  "a81079877b8f595d": ["Czas pracy: ", ["duration"], " (", ["percent"], "%)"],
-  "64ef60f638a99563": ["Wykluczono ", ["duration"], " oczekiwania na dane"],
-  "60b8d975e1350c32": "Otwórz wątek agenta",
-  "a069b8e067b76254": "Oczekuje na Ciebie",
-  "4209b802c0d8298a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " podagent"],
-        "few": [["count"], " podagentów"],
-        "many": [["count"], " podagentów"],
-        "other": [["count"], " podagentów"]
-      }
-    ],
-    " · ",
-    ["ratio"]
-  ],
-  "a60a6287c6043481": "Czas agentów",
-  "0384fb2aa5ada725": ["Łączny czas agentów: ", ["duration"]],
-  "14de59e9d5608660": ["Główny agent: ", ["duration"], " (", ["percent"], "%)"],
-  "3a20408750ed5a52": ["Podagenci: ", ["duration"], " (", ["percent"], "%)"],
-  "001667a67625ebe1": ["Czas rzeczywisty: ", ["duration"], " · Równoległość: ", ["ratio"]],
-  "b6bd56a5dfc5e25b": [
-    "Główny agent · ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " tura"],
-        "few": [["count"], " tury"],
-        "many": [["count"], " tur"],
-        "other": [["count"], " tur"]
-      }
-    ]
-  ],
-  "86b6a02ba6c86435": "Oczekiwanie na odpowiedź (licznik wstrzymany)",
-  "0f8bf9c96f5dc5c4": [["count"], " aktywnych"],
-  "b96a68863ae66f21": [
-    "Główny agent ",
-    ["mainPercent"],
-    "%, podagenci ",
-    ["subagentsPercent"],
-    "%"
-  ],
-  "ae29b7d2f72ee5c7": ["Skumulowany czas agentów: ", ["duration"]],
-  "07666d7c51844529": "Główny",
-  "ccecbcdc212fb4c2": ["Wydajność równoległa: ", ["ratio"]],
-  "7f3998c13714fcf2": ["Czas rzeczywisty ", ["wall"], " vs łącznie ", ["total"]],
-  "31da347a3c3f994f": ["Do ", ["count"], " agentów pracowało jednocześnie"],
-  "fa6b3ad4927c1f38": "Główny agent czeka na odpowiedź (licznik wstrzymany)",
-  "f74278b79d0bd025": "Podział czasu agentów",
-  "7b507dfba0ab6b49": [
-    "Rzeczywisty ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "0258373ab31cce81": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " równolegle"
-  ],
-  "f7a5183252d12edf": [
-    "Szczyt ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "3484ce88f43275a5": "Clipboard API jest niedostępne podczas kopiowania żądania do administratora.",
   "2009fe299751c846": "Nie udało się skopiować żądania dla administratora do schowka.",
   "3dcd23340601462b": "Skopiowano żądanie",
@@ -12007,7 +11919,6 @@
     },
     " zakończone niepowodzeniem"
   ],
-  "3103cee4c4b4a123": "Zobacz historię dzienną",
   "df5fdc7a4d8c2be3": [
     "na ",
     {
@@ -12291,6 +12202,7 @@
       }
     }
   ],
+  "08e4f118ba567126": "Oczekiwanie na ponowną próbę",
   "46119b67f9a0235a": ["Wznawia się ", ["time"]],
   "d476966d0432c477": ["Reset ", ["time"]],
   "48ccf4190b671dc7": ["Reset o ", ["time"]],
@@ -12542,7 +12454,6 @@
   "89b47ad6c14843e3": "Serwery",
   "bc3eb65b3b8e1dd9": "Pochodzenie",
   "ae019410a77801db": "Zadania agenta",
-  "dc0c649c92e4794f": "Czas agentów",
   "8adb8d5bf0dd8021": "Obciążenie maszyny",
   "65ffeb57c792abf4": "Pochodzenie i czaty poboczne",
   "be81ceabbb653b72": ["Edytowanie ", ["label"]],
@@ -12665,6 +12576,7 @@
   "0eb20c05c6f7254f": "Osiągnięto limit załączników.",
   "ee0fa654072fd5eb": "Wersja robocza odrzuciła ten załącznik (duplikat lub osiągnięto limit załączników).",
   "9b9e4718603d7ee4": "Zmień model odpowiedzi dla tego wątku",
+  "d081e3732b61a373": "Dodaj klucz lub hasło, trzymane poza czatem",
   "7622fc5f36567f48": "Zadaj pytanie poboczne w nowym czacie bocznym",
   "fc03ea4f0b8998b7": "To samo co /side",
   "18617c48ad63b6fb": "Forkuj z ostatniej odpowiedzi",
@@ -15154,6 +15066,7 @@
       }
     ]
   ],
+  "ddadb39f4b251309": [["count"], "+ plików"],
   "f192df1431dc553d": ["przeglągnięto w ", ["app"]],
   "b220feac2662ad6e": "przeglągnięto",
   "5ed25b84783d8069": "Te znaczniki są przechowywane tutaj, a nie na hoście",
@@ -20767,6 +20680,7 @@
   "8093a166374c3111": "Animacje paneli",
   "4289aa2fe13992f5": "Język",
   "3ac964c639e5b2de": "Format czasu",
+  "652e3e4292197762": "Tylko gdy wątek Cię potrzebuje",
   "6a994710fa6038b8": "Powiadomienia w aplikacji",
   "34e6a30e96e3a25c": "Grupowanie projektów",
   "c1ad7ceaf68ebad5": "Kolejność projektów",
@@ -20946,6 +20860,7 @@
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Najnowsza",
+  "80a5a5cada75eaa6": "Zatwierdzenia, pytania i niepowodzenia. Zakończone tury nie wysyłają powiadomień.",
   "cbf6a6bbc17e75e1": "Pokazuj powiadomienie, gdy inny wątek kończy się, kończy się niepowodzeniem lub wymaga danych wejściowych lub zatwierdzenia, gdy ta aplikacja ma fokus.",
   "83ca942c7163904f": "Łącz pasujące repozytoria między środowiskami.",
   "609da998ca13521e": "Kolejność projektów w selektorze projektów na pasku bocznym i palecie poleceń.",
@@ -22468,13 +22383,7 @@
   "dd2e77252c30ab9d": "W tym środowisku nie skonfigurowano żadnych serwerów MCP.",
   "d2186474e9a34805": "Serwer",
   "e0f1789c4964d62c": "Adres lub polecenie",
-  "27e7ad8e58037a82": "Brama MCP jest wyłączona, więc nie możesz się tu zalogować.",
-  "19eb5d33bba23381": "Brama MCP jest wyłączona, więc agenci nie korzystają z tych logowań.",
-  "412211be51fc42c1": "Brama MCP jest wyłączona. Włącz ją w Laboratorium, aby korzystać tu z logowań.",
   "96a93da2b0cbb58c": "Otwórz Laboratorium",
-  "1513719fec2eab1c": "Zalogowane",
-  "09699211838572a5": "Wymagają logowania",
-  "4cfc9c05b5b568d7": "Inne serwery",
   "ce3e67b64d87bb9c": "Wylogowywanie…",
   "1982fcdabf3508e7": "T3 Code wyloguje Cię, chyba że inna konfiguracja korzysta z tego logowania.",
   "e1c877654d08f0ac": "Agenci przestają go dostawać od T3 Code.",
@@ -22980,6 +22889,7 @@
   "6481013eafb34fdb": "pull request bezczynność automatyczne dokończenie scal zamknij panel boczny",
   "f1c5283ef348ebb4": "wątek limit czasu aktywność panel boczny",
   "06fc34ffaa476b64": "powiadomienie dźwięk alert zakończenie wejście zatwierdzenie pulpit",
+  "0aa70bdc67e51816": "powiadomienie dźwięk cisza zakończenie zakończone zatwierdzenie wejście niepowodzenie",
   "e53926e46882fb86": "powiadomienie toast wyskakujące zakończenie wejście zatwierdzenie niepowodzenie",
   "5ac8ffe5a0115823": "locale translation english deutsch german español spanish français french português portuguese brasil brazilian chinese 中文 japanese 日本語 korean 한국어 russian русский swedish svenska sprache idioma langue 语言 言語 언어 язык",
   "c07429ef849c64c3": "znacznik czasu zegar ustawienia regionalne system przeglądarka system operacyjny 12 godzinny 24 godzinny",
@@ -24057,7 +23967,6 @@
   "5adbe01453656c71": "Okres użycia",
   "8751a5e7387b6e20": "Metryka użycia",
   "5261e23d30fab800": "Odśwież limity",
-  "5fffd1da9dd52728": "Odśwież czas pracy agentów",
   "956bbf714c7aa12a": "Odśwież użycie",
   "d2da9b34a4ad54f6": "Połącz środowisko, aby zobaczyć limity.",
   "7c77c69eb7aa0d05": "Połącz środowisko, aby zobaczyć użycie.",
@@ -24214,80 +24123,6 @@
   "c11edf3b18611877": "Koszt godzinowy według dostawcy",
   "b29c533ced7a7884": "Dziennie przetworzone tokeny według dostawcy",
   "5785fd3d7b2b3e8d": "Koszt dzienny według dostawcy",
-  "4f73bb754f116319": "Główny agent",
-  "8129e3659b8eaabd": "Godzinowy czas pracy agentów",
-  "3e434f8a7cbd734b": "Dzienny czas pracy agentów",
-  "ac3a4a6b15321cb9": "Główny",
-  "78fd6b4fbfd33603": "Podagenci",
-  "817be051a3fb969a": "Rzeczywisty",
-  "e2cc8e5ec958c8df": "Czas pracy agentów",
-  "9b40f0a1e977c53e": "Podagenci",
-  "cfce4be2aac06467": [["share"], " całości · Główny ", ["duration"]],
-  "23b593204a1e1878": "Czas rzeczywisty",
-  "e6148481a247e0ef": ["Śr. ", ["ratio"], " · Szczyt ", ["count"], "×"],
-  "5b4e99b1b190c8e9": ["Śr. ", ["ratio"]],
-  "c648d744967a392a": ["Dzień szczytowy · ", ["duration"]],
-  "ff7156770a7dc727": "Śr. równoległość",
-  "f23822e6cc0c307e": "Szczytowa współbieżność",
-  "a9346ae6fb2973e6": "Sesje",
-  "0f80253bfc75844a": "Podział",
-  "797083a9b9bf03c4": [["date"], " · Godzinowy czas pracy agentów"],
-  "58a21170a83d5445": "Grupowanie wykresu",
-  "cec2f9982f6e7872": "Wg dostawcy",
-  "4bad7a3be3b21fc2": "Główny / Podagenci",
-  "4a315d8b9d677dcd": "Dzienny czas pracy agentów",
-  "a02ef5dcf2afd9ed": "Wybierz dzień, aby zobaczyć szczegóły · Ciemniejsze komórki oznaczają dłuższy łączny czas pracy",
-  "0a62fb4f4874c1f0": "Łączny czas pracy agentów",
-  "193b624499f46a2a": "Brak zarejestrowanej pracy agentów w tym okresie.",
-  "eb936d9ca42833fe": "Udział główny agent / podagenci",
-  "92241c63abfcb1ed": "Podział czasu pracy agentów",
-  "caa670839804bc39": "Czas pracy agentów według sesji",
-  "f7792b268ea00b80": ["Pokaż jeszcze ", ["count"], " (pozostało ", ["remaining"], ")"],
-  "2d97e4345b894457": "Czas pracy agentów według okresu",
-  "a8e582926c060b3c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " podagent"],
-        "few": [["formatted"], " podagentów"],
-        "many": [["formatted"], " podagentów"],
-        "other": [["formatted"], " podagentów"]
-      }
-    ]
-  ],
-  "dc709de2ab0a888b": "Informacje o czasie pracy agentów",
-  "c6695d2ffb8c2994": [
-    ["share"],
-    " czasu · ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " podagent"],
-        "few": [["formatted"], " podagentów"],
-        "many": [["formatted"], " podagentów"],
-        "other": [["formatted"], " podagentów"]
-      }
-    ]
-  ],
-  "d1ea66774ba963a5": [["share"], " czasu · Główny ", ["duration"]],
-  "185805f31c7c7a8d": "Łączny czas agentów",
-  "e4606a56bbef601c": "Czas pracy według roli",
-  "a4cb5110d7f4db1b": ["Szczyt ", ["count"], "×"],
-  "e6e47f76ed68616d": "Czas pracy według dostawcy",
-  "8951fc74cc2eb122": "Sesja",
-  "4a5f8279bfeb98c9": "Równoległość",
-  "cc179544336c9988": "Sesje",
-  "94268bc4ada1d0c5": "Łączny aktywny czas pracy głównego agenta i równoległych podagentów (z wyłączeniem oczekiwania na zatwierdzenie lub odpowiedź).",
-  "896b491ce2456c1d": [
-    "Wykluczono ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " oczekiwania na dane od użytkownika."
-  ],
   "5012753505e77a68": "Wejście",
   "28b61d66af6934a2": "Odczyt cache",
   "8a51da6d48b38844": "Zapis cache",
@@ -24296,26 +24131,43 @@
   "d1d1a52cef61e4ec": "Standard",
   "713e62905a105d79": "Szybki",
   "b451c62a2d45932a": "Ultra szybki",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " mapuje ten model. Najpierw usuń go z „Zastosuj do” lub wyczyść jego mapowanie."
-  ],
   "bb2db27d3ed868e3": "Mapuj na inny model.",
   "71d97f138542bbf4": [["field"], " jest wymagane na ", ["target"], "."],
+  "49a7a4ee4cebf518": "Mapowania modeli nie mogą tworzyć cyklu.",
   "e54f751c41b4342b": "Używaj liczb nieujemnych dla cen.",
+  "479fd7841e2bcf7c": [["field"], " jest wymagane."],
   "ffcc98184d347eb2": ["Mapowania modeli nie mogą tworzyć cyklu na ", ["target"], "."],
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " mapuje ten model. Najpierw usuń go z „Zastosuj do” lub wyczyść jego mapowanie."
+        ],
+        "few": [
+          ["target"],
+          " mapują ten model. Najpierw usuń je z „Zastosuj do” lub wyczyść ich mapowania."
+        ],
+        "many": [
+          ["target"],
+          " mapują ten model. Najpierw usuń je z „Zastosuj do” lub wyczyść ich mapowania."
+        ],
+        "other": [
+          ["target"],
+          " mapują ten model. Najpierw usuń je z „Zastosuj do” lub wyczyść ich mapowania."
+        ]
+      }
+    ]
+  ],
   "bb73dd0d9c91a45a": "Zaktualizuj serwer, aby mapować modele",
   "00933e00ea3ba26b": "Nie udało się zapisać. Spróbuj ponownie.",
-  "c59bfbec7f2ae85a": "Czas",
   "99a4c3e88fad5453": "Limity",
   "d62deebbf56a21aa": "Ostatnie 24 godziny",
   "31d67745f32ff01e": "7 dni",
   "034099202926ab1d": "30 dni",
   "c641e18bae73f231": "90 dni",
-  "3eb762b4b1a6464e": "Inne",
-  "6a2438a0384b5a69": [["minutes"], "m"],
-  "f7965a1717d1a9a9": [["hours"], "h"],
-  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Wyjść bez zapisywania? Twoje zmiany w tym pliku zostaną utracone.",
   "b2b0196ed100a298": "Niezapisane zmiany",
   "e2c568e32501dd8e": "Zapisane i uruchomione",
@@ -25717,6 +25569,314 @@
   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
   "d474542c17ada902": "Dodaj nadpisanie",
   "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
+  "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
+  "8d152cc8a5489b5d": "Wartość",
+  "9f42ea1a264a99bd": [
+    "Otwarto ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "dd64ea6549b72a54": [
+    "Zamknięto ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "0ae5631a48a3f69f": [
+    "Zaktualizowano ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "9da2c420fd6b4f71": [
+    "Żądanie ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "6788f89a9d8b676d": [
+    "zapytano ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "82db057fe2984d62": [
+    "odpowiedziano ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "87b26e723e2264c4": [
+    "przez ciebie, ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "f1acf6250b2122a1": [
+    "przez ",
+    ["who"],
+    ", ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "0423fedc1a75d222": [
+    ["workflow"],
+    " · uruchomiono ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": [["count"], "h temu"],
+        "minutes": [["count"], "m temu"],
+        "now": "właśnie teraz",
+        "other": [["count"], "d temu"]
+      }
+    ]
+  ],
+  "945d51eefb352167": "Gość wysłał wiadomość do tego wątku. Przejrzyj ją, zanim uśpisz wątek.",
+  "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał.",
+  "0a3aced20df43c2c": "Dodać maszynę do T3 Connect?",
+  "a45e9ac0fee48bf8": "Sprawdź",
+  "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
+  "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
+  "01a419e11bbdf6df": "Dodaj maszynę",
+  "db97f5806fa2df30": "Zgłoszona nazwa",
+  "e759c64e4a48cf83": "To środowisko nie mogło zaraportować czasu pracy agentów.",
+  "3195768711e56fce": ["Polecenie ", ["label"]],
+  "42ba85e3f9a4a40b": "Brak opisu dla tego polecenia.",
+  "920053fe60ecce41": "<1s",
+  "ac87b82fec1cffac": "Główny agent",
+  "66b7cb8bedd9caa0": "Delegowany",
+  "3dd04d04eb225dcf": "Podagent",
+  "79e1bbaaa6682c67": "Przepływ pracy",
+  "bf839dbebfa122cd": "Zdalny",
+  "fe020339fd6e9476": "Główny agent",
+  "eddbaf4c76cde680": ["Zdalny · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tura"],
+        "few": [["count"], " tury"],
+        "many": [["count"], " tur"],
+        "other": [["count"], " tur"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Czas pracy: ", ["duration"], " (", ["percent"], "%)"],
+  "64ef60f638a99563": ["Wykluczono ", ["duration"], " oczekiwania na dane"],
+  "60b8d975e1350c32": "Otwórz wątek agenta",
+  "a069b8e067b76254": "Oczekuje na Ciebie",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " podagent"],
+        "few": [["count"], " podagentów"],
+        "many": [["count"], " podagentów"],
+        "other": [["count"], " podagentów"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Czas agentów",
+  "0384fb2aa5ada725": ["Łączny czas agentów: ", ["duration"]],
+  "14de59e9d5608660": ["Główny agent: ", ["duration"], " (", ["percent"], "%)"],
+  "3a20408750ed5a52": ["Podagenci: ", ["duration"], " (", ["percent"], "%)"],
+  "001667a67625ebe1": ["Czas rzeczywisty: ", ["duration"], " · Równoległość: ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Główny agent · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tura"],
+        "few": [["count"], " tury"],
+        "many": [["count"], " tur"],
+        "other": [["count"], " tur"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "Oczekiwanie na odpowiedź (licznik wstrzymany)",
+  "0f8bf9c96f5dc5c4": [["count"], " aktywnych"],
+  "b96a68863ae66f21": [
+    "Główny agent ",
+    ["mainPercent"],
+    "%, podagenci ",
+    ["subagentsPercent"],
+    "%"
+  ],
+  "ae29b7d2f72ee5c7": ["Skumulowany czas agentów: ", ["duration"]],
+  "07666d7c51844529": "Główny",
+  "ccecbcdc212fb4c2": ["Wydajność równoległa: ", ["ratio"]],
+  "7f3998c13714fcf2": ["Czas rzeczywisty ", ["wall"], " vs łącznie ", ["total"]],
+  "31da347a3c3f994f": ["Do ", ["count"], " agentów pracowało jednocześnie"],
+  "fa6b3ad4927c1f38": "Główny agent czeka na odpowiedź (licznik wstrzymany)",
+  "f74278b79d0bd025": "Podział czasu agentów",
+  "7b507dfba0ab6b49": [
+    "Rzeczywisty ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " równolegle"
+  ],
+  "f7a5183252d12edf": [
+    "Szczyt ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "3103cee4c4b4a123": "Zobacz historię dzienną",
+  "dc0c649c92e4794f": "Czas agentów",
+  "5fffd1da9dd52728": "Odśwież czas pracy agentów",
+  "4f73bb754f116319": "Główny agent",
+  "8129e3659b8eaabd": "Godzinowy czas pracy agentów",
+  "3e434f8a7cbd734b": "Dzienny czas pracy agentów",
+  "ac3a4a6b15321cb9": "Główny",
+  "78fd6b4fbfd33603": "Podagenci",
+  "817be051a3fb969a": "Rzeczywisty",
+  "e2cc8e5ec958c8df": "Czas pracy agentów",
+  "9b40f0a1e977c53e": "Podagenci",
+  "cfce4be2aac06467": [["share"], " całości · Główny ", ["duration"]],
+  "23b593204a1e1878": "Czas rzeczywisty",
+  "e6148481a247e0ef": ["Śr. ", ["ratio"], " · Szczyt ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Śr. ", ["ratio"]],
+  "c648d744967a392a": ["Dzień szczytowy · ", ["duration"]],
+  "ff7156770a7dc727": "Śr. równoległość",
+  "f23822e6cc0c307e": "Szczytowa współbieżność",
+  "a9346ae6fb2973e6": "Sesje",
+  "0f80253bfc75844a": "Podział",
+  "797083a9b9bf03c4": [["date"], " · Godzinowy czas pracy agentów"],
+  "58a21170a83d5445": "Grupowanie wykresu",
+  "cec2f9982f6e7872": "Wg dostawcy",
+  "4bad7a3be3b21fc2": "Główny / Podagenci",
+  "4a315d8b9d677dcd": "Dzienny czas pracy agentów",
+  "a02ef5dcf2afd9ed": "Wybierz dzień, aby zobaczyć szczegóły · Ciemniejsze komórki oznaczają dłuższy łączny czas pracy",
+  "0a62fb4f4874c1f0": "Łączny czas pracy agentów",
+  "193b624499f46a2a": "Brak zarejestrowanej pracy agentów w tym okresie.",
+  "eb936d9ca42833fe": "Udział główny agent / podagenci",
+  "92241c63abfcb1ed": "Podział czasu pracy agentów",
+  "caa670839804bc39": "Czas pracy agentów według sesji",
+  "f7792b268ea00b80": ["Pokaż jeszcze ", ["count"], " (pozostało ", ["remaining"], ")"],
+  "2d97e4345b894457": "Czas pracy agentów według okresu",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " podagent"],
+        "few": [["formatted"], " podagentów"],
+        "many": [["formatted"], " podagentów"],
+        "other": [["formatted"], " podagentów"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "Informacje o czasie pracy agentów",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " czasu · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " podagent"],
+        "few": [["formatted"], " podagentów"],
+        "many": [["formatted"], " podagentów"],
+        "other": [["formatted"], " podagentów"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " czasu · Główny ", ["duration"]],
+  "185805f31c7c7a8d": "Łączny czas agentów",
+  "e4606a56bbef601c": "Czas pracy według roli",
+  "a4cb5110d7f4db1b": ["Szczyt ", ["count"], "×"],
+  "e6e47f76ed68616d": "Czas pracy według dostawcy",
+  "8951fc74cc2eb122": "Sesja",
+  "4a5f8279bfeb98c9": "Równoległość",
+  "cc179544336c9988": "Sesje",
+  "94268bc4ada1d0c5": "Łączny aktywny czas pracy głównego agenta i równoległych podagentów (z wyłączeniem oczekiwania na zatwierdzenie lub odpowiedź).",
+  "896b491ce2456c1d": [
+    "Wykluczono ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " oczekiwania na dane od użytkownika."
+  ],
+  "c59bfbec7f2ae85a": "Czas",
+  "3eb762b4b1a6464e": "Inne",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "c707f825c5ca8116": [["used"], " / ", ["total"], " VRAM (", ["percent"], "%)"],
   "b643936279294653": [
     [

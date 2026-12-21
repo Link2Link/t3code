@@ -2,7 +2,10 @@ import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-m
 import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
 import type { AssistantCitation } from "@t3tools/contracts";
 import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import {
+  collectComposerContextReferences,
+  type ComposerContextReferenceOccurrence,
+} from "@t3tools/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerMathRanges,
@@ -54,6 +57,8 @@ export type ComposerPromptSegment =
       source: string;
     };
 
+type ContextReferences = ReadonlyArray<ComposerContextReferenceOccurrence>;
+
 function rangeIncludesIndex(start: number, end: number, index: number): boolean {
   return start <= index && index < end;
 }
@@ -99,12 +104,16 @@ function forEachMentionMatch(
 function collectModelTokens(
   text: string,
   inlineTokens: ReadonlyArray<{ start: number; end: number }>,
+  references: ContextReferences,
 ) {
   const mentions = collectComposerModelMentions(text).filter((mention) =>
     /\s/.test(text[mention.end] ?? ""),
   );
   if (mentions.length === 0) return [];
-  const taken = [...inlineTokens, ...composerMathRanges(text, markdownMathRanges)];
+  const taken = [
+    ...inlineTokens,
+    ...composerMathRanges(text, markdownMathRanges, undefined, references),
+  ];
   return mentions
     .filter(
       (mention) => !taken.some((range) => mention.start < range.end && mention.end > range.start),
@@ -148,21 +157,25 @@ function collectSlashCommandTokens(
   return [{ type: "slash-command" as const, value, source, start, end }];
 }
 
+/** `references` must be the context references collected from this exact `text`. */
 export function collectComposerPromptInlineTokens(
   text: string,
+  references: ContextReferences = collectComposerContextReferences(text),
   options?: { readonly allowSlashCommand?: boolean },
 ) {
   const inlineTokens = withPastedSecretFiles(
     text,
-    collectComposerInlineTokens(text, { findMath: markdownMathRanges }),
+    collectComposerInlineTokens(text, {
+      findMath: markdownMathRanges,
+      contextReferences: references,
+    }),
   );
-  const models = collectModelTokens(text, inlineTokens);
+  const models = collectModelTokens(text, inlineTokens, references);
   const tokens =
     models.length === 0
       ? inlineTokens
       : [...inlineTokens, ...models].sort((left, right) => left.start - right.start);
   const citations = collectAssistantCitations(text);
-  const references = collectComposerContextReferences(text);
 
   // An unfinished @ mention can otherwise consume the start of a link label.
   const links = [
@@ -181,7 +194,7 @@ export function collectComposerPromptInlineTokens(
   if (options?.allowSlashCommand === false) return merged;
   const slashCommands = collectSlashCommandTokens(text, [
     ...merged,
-    ...composerMathRanges(text, markdownMathRanges),
+    ...composerMathRanges(text, markdownMathRanges, undefined, references),
   ]);
   if (slashCommands.length === 0) return merged;
   return [...slashCommands, ...merged].sort((left, right) => left.start - right.start);
@@ -189,6 +202,7 @@ export function collectComposerPromptInlineTokens(
 
 function splitPromptTextIntoComposerSegments(
   text: string,
+  references?: ContextReferences,
   options?: { readonly allowSlashCommand?: boolean },
 ): ComposerPromptSegment[] {
   const segments: ComposerPromptSegment[] = [];
@@ -196,7 +210,7 @@ function splitPromptTextIntoComposerSegments(
     return segments;
   }
 
-  const tokenMatches = collectComposerPromptInlineTokens(text, options);
+  const tokenMatches = collectComposerPromptInlineTokens(text, references, options);
   let cursor = 0;
   for (const match of tokenMatches) {
     if (match.start < cursor) {
@@ -280,7 +294,8 @@ export function selectionTouchesMentionBoundary(
 
 export function splitPromptIntoComposerSegments(
   prompt: string,
+  references?: ContextReferences,
   options?: { readonly allowSlashCommand?: boolean },
 ): ComposerPromptSegment[] {
-  return splitPromptTextIntoComposerSegments(prompt, options);
+  return splitPromptTextIntoComposerSegments(prompt, references, options);
 }

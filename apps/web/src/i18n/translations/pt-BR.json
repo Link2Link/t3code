@@ -2669,6 +2669,15 @@
   "b069ded57ef01684": "Revisar os textos de boas-vindas",
   "01f591cca48d38b4": "Atualizar o editor para a nova API",
   "10205cfa484b5416": "Descobrir por que a barra lateral pula ao redimensionar a janela na tela dividida",
+  "cbf47c59b0ae22c4": "Conectado",
+  "a41f942a5d5544d7": "Precisa de login",
+  "c7b3ae5f93e6f973": "Outros servidores",
+  "e68dd637d9cfef4e": "O Gateway MCP está desativado, então você não pode fazer login aqui.",
+  "ebdbdde697bb064d": "O Gateway MCP está desativado, então os agentes não usam estes logins.",
+  "8fe865d8891b046f": "O Gateway MCP está desativado. Ative-o em Labs para usar logins aqui.",
+  "d6064ab3de2ceb9b": "Esquecer esta tentativa de envio?",
+  "95f6e6eb39eb739a": "A entrega não foi confirmada. A mensagem original ainda pode chegar.",
+  "5862b59a59f2ffb3": "Seu rascunho ficará aqui. Se você esquecer esta tentativa, o próximo envio iniciará outro chat lateral.",
   "df4fdf30955a7955": "Compactando antes de o cache expirar…",
   "01072a167f10eb08": "Compactando…",
   "cd7b04b6cf312a8e": "Compactado automaticamente antes de o cache expirar",
@@ -3666,10 +3675,6 @@
   "b194c0c461e28712": ["Feedback enviado para a OpenAI.\n\nID da thread: `", ["feedbackId"], "`"],
   "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
   "4f6f8b15315d1da7": "Ocorreu um erro.",
-  "7c3356f5c9b20257": "<1min",
-  "be0b1613de92e6ea": [["count"], "min"],
-  "2623428ac6566efa": [["count"], "h"],
-  "0494da6b334ce1dc": [["count"], "d"],
   "99176868269d7231": "Mais",
   "768276567a03861e": "Concluir",
   "9d8419ae066f8832": "Reordenar",
@@ -5933,6 +5938,7 @@
   "68a6002c522ab033": ["Leu um arquivo e mais ", ["count"]],
   "27b24e3e8eaada60": ["Leu ", ["path"], " e mais ", ["count"]],
   "1eda8f0046341481": ["Leu ", ["path"]],
+  "9934be8a15d616f3": [["amount"], " (parcial)"],
   "730cbd27813906fc": [
     [
       "count",
@@ -7982,6 +7988,7 @@
   "08ff4b5e32bc46b8": "Nenhum projeto correspondente.",
   "6392f9e0f61ae70c": "Nenhum projeto ainda",
   "19df05d390e2c3ae": "Mostrar todos os projetos",
+  "2c9a9539e606d4fd": "Nenhuma thread nos ambientes selecionados",
   "84fa7d3765db7e84": "Nenhuma thread ainda",
   "5a1318ba39deca58": [
     {
@@ -8989,6 +8996,17 @@
   "3b890173a6021412": "Atualize o servidor deste ambiente para reordenar as threads ativas.",
   "54604e3f4e62f601": ["Desafixar o grupo \"", ["name"], "\"?"],
   "a7c968e6e1d16e87": "As threads do grupo sairão da seção de fixadas.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Desafixar ", ["count"], " thread?"],
+        "other": ["Desafixar ", ["count"], " threads?"]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Essas threads sairão da seção de fixadas.",
   "d1b05dce314d9c1e": "Desafixar a thread \"esta thread\"?",
   "d76787f796274a3c": ["Desafixar a thread \"", ["title"], "\"?"],
   "6695b76e97426e7a": "A thread sairá da seção de fixadas.",
@@ -9278,7 +9296,6 @@
   "516ba3b741c07f77": "Entrada de inicialização do terminal inválida",
   "49413c094f376c9d": "Este ambiente não conseguiu informar o uso.",
   "78a3c5c5e2ef4710": "Esta conexão não pode alterar threads nem projetos.",
-  "e759c64e4a48cf83": "Este ambiente não pôde informar o tempo de trabalho dos agentes.",
   "6299380f954608f7": "Não foi possível acessar este ambiente. Tente novamente.",
   "697606d455431465": "Este link de login está incompleto",
   "f3232d0fa98c4014": "Feche esta página e inicie o login novamente pelo seu agente.",
@@ -9433,6 +9450,11 @@
   "984c25ffcae69300": "Adicionar backend",
   "08570ee0982df89d": "Pareando...",
   "3bbae7c96b6cbfc3": "Abrir app",
+  "b2df1f5aabfaddb7": "Adicionar à mensagem",
+  "27418c5d14b935cf": "Use letras, dígitos e sublinhados, começando com uma letra ou sublinhado.",
+  "706af922fb7e59d9": "Esta mensagem já tem uma chave com esse nome.",
+  "cabc718fa1a5c436": "Valor",
+  "34aabf4a37fed1e5": "Adicionar um segredo",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "min ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "min"],
@@ -9656,11 +9678,13 @@
   ],
   "a13e3bbafd7c8946": "Anexar arquivos",
   "0ebf9046d78c81e0": "Anexar arquivos ou uma pasta",
+  "6b9a9acebe42c1e4": "Anexar",
+  "e5c66582b2bd9e12": "Anexar arquivos ou um segredo",
   "3e04fb123bbf31b4": "Não foi possível salvar o anexo do rascunho localmente, e ele pode se perder ao navegar.",
   "81709882b9996586": "Anexar arquivos",
-  "4b560e8031503fc3": "Anexar arquivos ou uma pasta",
   "5f1018e6ac1d0b37": "Arquivos…",
   "5170ee5a3814cc69": "Pasta…",
+  "faa1b39d65f7cb62": "Segredo…",
   "7f8baa751c911108": "Detalhes do aviso",
   "40a8b4e2270637a2": ["Mostrar título completo: ", ["title"]],
   "2deeb2e7526036bb": "Mostrar detalhes do título",
@@ -10189,28 +10213,9 @@
   "af6bc7ae73374c91": "Carregando o histórico de trabalho",
   "015a485547489ae6": "Nenhuma mensagem ainda",
   "70267e0b78c1df51": "Envie uma mensagem para iniciar a conversa.",
-  "8c2d81e40e6a8454": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    {
-      "t": "ArrowRightIcon",
-      "i": 3
-    },
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " tokens"
-  ],
-  "1ef62b9636671aea": [
-    "Contexto compactado de ",
+  "34cd7ecdba15034c": "Contexto compactado",
+  "6e66ea25a61c51a4": [
+    "(",
     {
       "i": 1,
       "v": "v"
@@ -10223,7 +10228,7 @@
       "i": 3,
       "v": "v"
     },
-    " tokens"
+    " tokens)"
   ],
   "5e304d3afa0b58f1": "Interrompido por um redirecionamento",
   "a060187e70ab99ff": "Novo modelo",
@@ -10467,8 +10472,6 @@
   "255a537ab23ddd2d": "Esta thread não está mais disponível.",
   "40e1974e273b1144": ["Skill ", ["label"]],
   "0b63f56d3b1ca80b": "Não há descrição disponível para esta skill.",
-  "3195768711e56fce": ["Comando ", ["label"]],
-  "42ba85e3f9a4a40b": "Não há descrição disponível para este comando.",
   "274e087f814611a7": "Ver instruções",
   "9f8cb9c969a72070": "Copiar snapshot",
   "7fd226b539c077b0": "Dados de acessibilidade",
@@ -10806,93 +10809,6 @@
   "cc79e9adf707d227": ["De ", ["sources"]],
   "bdcef6cf8a531442": [["label"], ": ", ["left"], "% restante em ", ["accounts"], " contas"],
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
-  "920053fe60ecce41": "<1s",
-  "ac87b82fec1cffac": "Agente principal",
-  "66b7cb8bedd9caa0": "Delegado",
-  "3dd04d04eb225dcf": "Subagente",
-  "79e1bbaaa6682c67": "Fluxo de trabalho",
-  "bf839dbebfa122cd": "Remoto",
-  "fe020339fd6e9476": "Agente principal",
-  "eddbaf4c76cde680": ["Remoto · ", ["label"]],
-  "cafa73502ce09dbd": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " turno"],
-        "other": [["count"], " turnos"]
-      }
-    ]
-  ],
-  "a81079877b8f595d": ["Tempo de trabalho: ", ["duration"], " (", ["percent"], "%)"],
-  "64ef60f638a99563": ["Excluídos ", ["duration"], " aguardando resposta"],
-  "60b8d975e1350c32": "Abrir thread do agente",
-  "a069b8e067b76254": "Aguardando você",
-  "4209b802c0d8298a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " subagente"],
-        "other": [["count"], " subagentes"]
-      }
-    ],
-    " · ",
-    ["ratio"]
-  ],
-  "a60a6287c6043481": "Tempo de agentes",
-  "0384fb2aa5ada725": ["Tempo total de agentes: ", ["duration"]],
-  "14de59e9d5608660": ["Agente principal: ", ["duration"], " (", ["percent"], "%)"],
-  "3a20408750ed5a52": ["Subagentes: ", ["duration"], " (", ["percent"], "%)"],
-  "001667a67625ebe1": ["Tempo real: ", ["duration"], " · Paralelismo: ", ["ratio"]],
-  "b6bd56a5dfc5e25b": [
-    "Agente principal · ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " turno"],
-        "other": [["count"], " turnos"]
-      }
-    ]
-  ],
-  "86b6a02ba6c86435": "Aguardando sua resposta (cronômetro pausado)",
-  "0f8bf9c96f5dc5c4": [["count"], " ativos"],
-  "b96a68863ae66f21": [
-    "Agente principal ",
-    ["mainPercent"],
-    "%, subagentes ",
-    ["subagentsPercent"],
-    "%"
-  ],
-  "ae29b7d2f72ee5c7": ["Tempo acumulado de agentes: ", ["duration"]],
-  "07666d7c51844529": "Principal",
-  "ccecbcdc212fb4c2": ["Eficiência paralela: ", ["ratio"]],
-  "7f3998c13714fcf2": ["Tempo real ", ["wall"], " vs acumulado ", ["total"]],
-  "31da347a3c3f994f": ["Até ", ["count"], " agentes trabalharam ao mesmo tempo"],
-  "fa6b3ad4927c1f38": "Agente principal aguardando sua resposta (cronômetro pausado)",
-  "f74278b79d0bd025": "Detalhamento do tempo dos agentes",
-  "7b507dfba0ab6b49": [
-    "Real ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "0258373ab31cce81": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " paralelo"
-  ],
-  "f7a5183252d12edf": [
-    "Pico ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "3484ce88f43275a5": "A API da área de transferência não está disponível ao copiar o pedido para o administrador.",
   "2009fe299751c846": "Falha ao copiar o pedido para o administrador para a área de transferência.",
   "3dcd23340601462b": "Pedido copiado",
@@ -11011,7 +10927,6 @@
     },
     " falhou"
   ],
-  "3103cee4c4b4a123": "Ver histórico diário",
   "df5fdc7a4d8c2be3": [
     "em ",
     {
@@ -11293,6 +11208,7 @@
       }
     }
   ],
+  "08e4f118ba567126": "Aguardando nova tentativa",
   "46119b67f9a0235a": ["Retoma ", ["time"]],
   "d476966d0432c477": ["Renovado ", ["time"]],
   "48ccf4190b671dc7": ["Renova ", ["time"]],
@@ -11522,7 +11438,6 @@
   "89b47ad6c14843e3": "Servidores",
   "bc3eb65b3b8e1dd9": "Linhagem",
   "ae019410a77801db": "Tarefas do agente",
-  "dc0c649c92e4794f": "Tempo de agentes",
   "8adb8d5bf0dd8021": "Carga da máquina",
   "65ffeb57c792abf4": "Linhagem e conversas paralelas",
   "be81ceabbb653b72": ["Editando ", ["label"]],
@@ -11635,6 +11550,7 @@
   "0eb20c05c6f7254f": "O limite de anexos foi atingido.",
   "ee0fa654072fd5eb": "O rascunho rejeitou este anexo (duplicado ou limite de anexos atingido).",
   "9b9e4718603d7ee4": "Trocar o modelo de resposta desta thread",
+  "d081e3732b61a373": "Adicionar uma chave ou senha, mantida fora do chat",
   "7622fc5f36567f48": "Fazer uma pergunta paralela em um novo chat paralelo",
   "fc03ea4f0b8998b7": "Igual a /side",
   "18617c48ad63b6fb": "Criar fork a partir da última resposta",
@@ -14002,6 +13918,7 @@
       }
     ]
   ],
+  "ddadb39f4b251309": [["count"], "+ arquivos"],
   "f192df1431dc553d": ["vistos no ", ["app"]],
   "b220feac2662ad6e": "vistos",
   "5ed25b84783d8069": "Estas marcações ficam aqui, não no host",
@@ -19312,6 +19229,7 @@
   "8093a166374c3111": "Animações dos painéis",
   "4289aa2fe13992f5": "Idioma",
   "3ac964c639e5b2de": "Formato de horário",
+  "652e3e4292197762": "Só quando uma thread precisar de você",
   "6a994710fa6038b8": "Notificações no app",
   "34e6a30e96e3a25c": "Agrupamento de projetos",
   "c1ad7ceaf68ebad5": "Ordem dos projetos",
@@ -19491,6 +19409,7 @@
   "7c0512387c3a42ea": "Estável",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Mais recente",
+  "80a5a5cada75eaa6": "Aprovações, perguntas e falhas. Turnos concluídos ficam em silêncio.",
   "cbf6a6bbc17e75e1": "Mostra um aviso quando outra thread termina, falha ou precisa de uma resposta ou aprovação enquanto o app está em foco.",
   "83ca942c7163904f": "Combina repositórios correspondentes entre ambientes.",
   "609da998ca13521e": "Ordem dos projetos no seletor da barra lateral e na paleta de comandos.",
@@ -20954,13 +20873,7 @@
   "dd2e77252c30ab9d": "Nenhum servidor MCP configurado neste ambiente.",
   "d2186474e9a34805": "Servidor",
   "e0f1789c4964d62c": "Endereço ou comando",
-  "27e7ad8e58037a82": "O Gateway MCP está desativado, então você não pode fazer login aqui.",
-  "19eb5d33bba23381": "O Gateway MCP está desativado, então os agentes não usam estes logins.",
-  "412211be51fc42c1": "O Gateway MCP está desativado. Ative-o em Labs para usar logins aqui.",
   "96a93da2b0cbb58c": "Abrir Labs",
-  "1513719fec2eab1c": "Conectado",
-  "09699211838572a5": "Precisa de login",
-  "4cfc9c05b5b568d7": "Outros servidores",
   "ce3e67b64d87bb9c": "Saindo…",
   "1982fcdabf3508e7": "O T3 Code encerra a sessão, a menos que outra configuração a utilize.",
   "e1c877654d08f0ac": "Os agentes deixam de recebê-lo do T3 Code.",
@@ -21460,6 +21373,7 @@
   "6481013eafb34fdb": "pull request inatividade conclusão automática merge fechar barra lateral",
   "f1c5283ef348ebb4": "thread tempo limite atividade barra lateral",
   "06fc34ffaa476b64": "notificação som alerta conclusão resposta aprovação desktop",
+  "0aa70bdc67e51816": "notificação som silêncio conclusão concluído aprovação resposta falha",
   "e53926e46882fb86": "notificação aviso pop-up conclusão resposta aprovação falha",
   "5ac8ffe5a0115823": "idioma localidade tradução inglês english deutsch alemão español espanhol français francês português portuguese brasil brasileiro chinês 中文 japonês 日本語 coreano 한국어 russo русский sueco swedish svenska sprache idioma langue 语言 言語 언어 язык",
   "c07429ef849c64c3": "horário relógio localidade sistema navegador so 12 horas 24 horas",
@@ -22407,7 +22321,6 @@
   "5adbe01453656c71": "Período de uso",
   "8751a5e7387b6e20": "Métrica de uso",
   "5261e23d30fab800": "Atualizar limites",
-  "5fffd1da9dd52728": "Atualizar tempo de trabalho dos agentes",
   "956bbf714c7aa12a": "Atualizar uso",
   "d2da9b34a4ad54f6": "Conecte um ambiente para ver os limites.",
   "7c77c69eb7aa0d05": "Conecte um ambiente para ver o uso.",
@@ -22556,76 +22469,6 @@
   "c11edf3b18611877": "Custo por hora, por provedor",
   "b29c533ced7a7884": "Tokens processados por dia, por provedor",
   "5785fd3d7b2b3e8d": "Custo por dia, por provedor",
-  "4f73bb754f116319": "Agente principal",
-  "8129e3659b8eaabd": "Tempo de trabalho dos agentes por hora",
-  "3e434f8a7cbd734b": "Tempo de trabalho dos agentes por dia",
-  "ac3a4a6b15321cb9": "Principal",
-  "78fd6b4fbfd33603": "Subagentes",
-  "817be051a3fb969a": "Real",
-  "e2cc8e5ec958c8df": "Tempo de trabalho dos agentes",
-  "9b40f0a1e977c53e": "Subagentes",
-  "cfce4be2aac06467": [["share"], " do total · Principal ", ["duration"]],
-  "23b593204a1e1878": "Tempo real",
-  "e6148481a247e0ef": ["Média ", ["ratio"], " · Pico ", ["count"], "×"],
-  "5b4e99b1b190c8e9": ["Média ", ["ratio"]],
-  "c648d744967a392a": ["Dia de pico · ", ["duration"]],
-  "ff7156770a7dc727": "Paralelismo médio",
-  "f23822e6cc0c307e": "Pico de concorrência",
-  "a9346ae6fb2973e6": "Sessões",
-  "0f80253bfc75844a": "Detalhamento",
-  "797083a9b9bf03c4": [["date"], " · Tempo de trabalho por hora"],
-  "58a21170a83d5445": "Agrupamento do gráfico",
-  "cec2f9982f6e7872": "Por provedor",
-  "4bad7a3be3b21fc2": "Principal / Subagentes",
-  "4a315d8b9d677dcd": "Tempo de trabalho dos agentes por dia",
-  "a02ef5dcf2afd9ed": "Selecione um dia para ver detalhes · Células mais escuras indicam maior tempo acumulado",
-  "0a62fb4f4874c1f0": "Tempo acumulado de agentes",
-  "193b624499f46a2a": "Nenhum trabalho de agente registrado neste período.",
-  "eb936d9ca42833fe": "Proporção agente principal / subagentes",
-  "92241c63abfcb1ed": "Detalhamento do tempo de trabalho dos agentes",
-  "caa670839804bc39": "Tempo de trabalho dos agentes por sessão",
-  "f7792b268ea00b80": ["Mostrar mais ", ["count"], " (restam ", ["remaining"], ")"],
-  "2d97e4345b894457": "Tempo de trabalho dos agentes por período",
-  "a8e582926c060b3c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " subagente"],
-        "other": [["formatted"], " subagentes"]
-      }
-    ]
-  ],
-  "dc709de2ab0a888b": "Sobre o tempo de trabalho dos agentes",
-  "c6695d2ffb8c2994": [
-    ["share"],
-    " do tempo · ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["formatted"], " subagente"],
-        "other": [["formatted"], " subagentes"]
-      }
-    ]
-  ],
-  "d1ea66774ba963a5": [["share"], " do tempo · Principal ", ["duration"]],
-  "185805f31c7c7a8d": "Tempo total de agentes",
-  "e4606a56bbef601c": "Tempo de trabalho por função",
-  "a4cb5110d7f4db1b": ["Pico ", ["count"], "×"],
-  "e6e47f76ed68616d": "Tempo de trabalho por provedor",
-  "8951fc74cc2eb122": "Sessão",
-  "4a5f8279bfeb98c9": "Paralelo",
-  "cc179544336c9988": "Sessões",
-  "94268bc4ada1d0c5": "Tempo ativo acumulado do agente principal e subagentes em paralelo (excluindo esperas por aprovação ou resposta).",
-  "896b491ce2456c1d": [
-    "Excluído ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " aguardando entrada do usuário."
-  ],
   "5012753505e77a68": "Entrada",
   "28b61d66af6934a2": "Leitura de cache",
   "8a51da6d48b38844": "Gravação de cache",
@@ -22634,26 +22477,35 @@
   "d1d1a52cef61e4ec": "Padrão",
   "713e62905a105d79": "Rápido",
   "b451c62a2d45932a": "Ultrarrápido",
-  "f8bfe6b9e3a7d662": [
-    ["target"],
-    " mapeia este modelo. Remova-o de \"Aplicar a\" ou limpe o mapeamento dele primeiro."
-  ],
   "bb2db27d3ed868e3": "Mapeie para outro modelo.",
-  "71d97f138542bbf4": [["field"], " é obrigatório em ", ["target"], "."],
+  "71d97f138542bbf4": [["field"], " é obrigatória em ", ["target"], "."],
+  "49a7a4ee4cebf518": "Os mapeamentos de modelos não podem formar um ciclo.",
   "e54f751c41b4342b": "Use números não negativos para os preços.",
+  "479fd7841e2bcf7c": [["field"], " é obrigatória."],
   "ffcc98184d347eb2": ["Os mapeamentos de modelos não podem formar um ciclo em ", ["target"], "."],
+  "c3de9d2c72180c5a": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": [
+          ["target"],
+          " mapeia este modelo. Remova-o de \"Aplicar a\" ou limpe o mapeamento dele primeiro."
+        ],
+        "other": [
+          ["target"],
+          " mapeiam este modelo. Remova-os de \"Aplicar a\" ou limpe os mapeamentos deles primeiro."
+        ]
+      }
+    ]
+  ],
   "bb73dd0d9c91a45a": "Atualize o servidor para mapear modelos",
   "00933e00ea3ba26b": "Não foi possível salvar. Tente novamente.",
-  "c59bfbec7f2ae85a": "Tempo",
   "99a4c3e88fad5453": "Limites",
   "d62deebbf56a21aa": "Últimas 24 h",
   "31d67745f32ff01e": "7 dias",
   "034099202926ab1d": "30 dias",
   "c641e18bae73f231": "90 dias",
-  "3eb762b4b1a6464e": "Outro",
-  "6a2438a0384b5a69": [["minutes"], "m"],
-  "f7965a1717d1a9a9": [["hours"], "h"],
-  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "ce090394867122c2": "Sair sem salvar? Suas alterações neste arquivo serão perdidas.",
   "b2b0196ed100a298": "Alterações não salvas",
   "e2c568e32501dd8e": "Salvo e em execução",
@@ -24023,6 +23875,304 @@
   "1c62629150f90c20": "Todos os repositórios deste proprietário",
   "d474542c17ada902": "Adicionar substituição",
   "8077d6efcae6cf94": "Carregando issues",
+  "cd87cdd348f8dc82": "Não foi possível carregar as issues",
+  "8d152cc8a5489b5d": "Valor",
+  "9f42ea1a264a99bd": [
+    "Aberta ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "dd64ea6549b72a54": [
+    "Fechada ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "0ae5631a48a3f69f": [
+    "Atualizado ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "9da2c420fd6b4f71": [
+    "Solicitado ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "6788f89a9d8b676d": [
+    "perguntou ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "82db057fe2984d62": [
+    "respondido ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "87b26e723e2264c4": [
+    "por você, ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "f1acf6250b2122a1": [
+    "por ",
+    ["who"],
+    ", ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "0423fedc1a75d222": [
+    ["workflow"],
+    " · iniciado ",
+    [
+      "unit",
+      "select",
+      {
+        "hours": ["há ", ["count"], "h"],
+        "minutes": ["há ", ["count"], "min"],
+        "now": "agora mesmo",
+        "other": ["há ", ["count"], "d"]
+      }
+    ]
+  ],
+  "945d51eefb352167": "Um convidado enviou uma mensagem para esta thread. Revise-a antes de adiar a thread.",
+  "1e7db752035af50b": "Esta thread ainda está iniciando um turno. Tente novamente quando ela estiver em execução.",
+  "0a3aced20df43c2c": "Adicionar máquina ao T3 Connect?",
+  "a45e9ac0fee48bf8": "Revisar",
+  "c92bbabf1eecd3d7": "Solicitações de entrada no T3 Connect",
+  "af82430ae1f4707a": "Mostrar uma notificação quando uma máquina solicitar acesso. Dispensar a notificação ou rejeitar a solicitação silencia novas notificações por 24 horas.",
+  "01a419e11bbdf6df": "Adicionar máquina",
+  "db97f5806fa2df30": "Nome informado",
+  "e759c64e4a48cf83": "Este ambiente não pôde informar o tempo de trabalho dos agentes.",
+  "3195768711e56fce": ["Comando ", ["label"]],
+  "42ba85e3f9a4a40b": "Não há descrição disponível para este comando.",
+  "920053fe60ecce41": "<1s",
+  "ac87b82fec1cffac": "Agente principal",
+  "66b7cb8bedd9caa0": "Delegado",
+  "3dd04d04eb225dcf": "Subagente",
+  "79e1bbaaa6682c67": "Fluxo de trabalho",
+  "bf839dbebfa122cd": "Remoto",
+  "fe020339fd6e9476": "Agente principal",
+  "eddbaf4c76cde680": ["Remoto · ", ["label"]],
+  "cafa73502ce09dbd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " turno"],
+        "other": [["count"], " turnos"]
+      }
+    ]
+  ],
+  "a81079877b8f595d": ["Tempo de trabalho: ", ["duration"], " (", ["percent"], "%)"],
+  "64ef60f638a99563": ["Excluídos ", ["duration"], " aguardando resposta"],
+  "60b8d975e1350c32": "Abrir thread do agente",
+  "a069b8e067b76254": "Aguardando você",
+  "4209b802c0d8298a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " subagente"],
+        "other": [["count"], " subagentes"]
+      }
+    ],
+    " · ",
+    ["ratio"]
+  ],
+  "a60a6287c6043481": "Tempo de agentes",
+  "0384fb2aa5ada725": ["Tempo total de agentes: ", ["duration"]],
+  "14de59e9d5608660": ["Agente principal: ", ["duration"], " (", ["percent"], "%)"],
+  "3a20408750ed5a52": ["Subagentes: ", ["duration"], " (", ["percent"], "%)"],
+  "001667a67625ebe1": ["Tempo real: ", ["duration"], " · Paralelismo: ", ["ratio"]],
+  "b6bd56a5dfc5e25b": [
+    "Agente principal · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " turno"],
+        "other": [["count"], " turnos"]
+      }
+    ]
+  ],
+  "86b6a02ba6c86435": "Aguardando sua resposta (cronômetro pausado)",
+  "0f8bf9c96f5dc5c4": [["count"], " ativos"],
+  "b96a68863ae66f21": [
+    "Agente principal ",
+    ["mainPercent"],
+    "%, subagentes ",
+    ["subagentsPercent"],
+    "%"
+  ],
+  "ae29b7d2f72ee5c7": ["Tempo acumulado de agentes: ", ["duration"]],
+  "07666d7c51844529": "Principal",
+  "ccecbcdc212fb4c2": ["Eficiência paralela: ", ["ratio"]],
+  "7f3998c13714fcf2": ["Tempo real ", ["wall"], " vs acumulado ", ["total"]],
+  "31da347a3c3f994f": ["Até ", ["count"], " agentes trabalharam ao mesmo tempo"],
+  "fa6b3ad4927c1f38": "Agente principal aguardando sua resposta (cronômetro pausado)",
+  "f74278b79d0bd025": "Detalhamento do tempo dos agentes",
+  "7b507dfba0ab6b49": [
+    "Real ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0258373ab31cce81": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " paralelo"
+  ],
+  "f7a5183252d12edf": [
+    "Pico ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "3103cee4c4b4a123": "Ver histórico diário",
+  "dc0c649c92e4794f": "Tempo de agentes",
+  "5fffd1da9dd52728": "Atualizar tempo de trabalho dos agentes",
+  "4f73bb754f116319": "Agente principal",
+  "8129e3659b8eaabd": "Tempo de trabalho dos agentes por hora",
+  "3e434f8a7cbd734b": "Tempo de trabalho dos agentes por dia",
+  "ac3a4a6b15321cb9": "Principal",
+  "78fd6b4fbfd33603": "Subagentes",
+  "817be051a3fb969a": "Real",
+  "e2cc8e5ec958c8df": "Tempo de trabalho dos agentes",
+  "9b40f0a1e977c53e": "Subagentes",
+  "cfce4be2aac06467": [["share"], " do total · Principal ", ["duration"]],
+  "23b593204a1e1878": "Tempo real",
+  "e6148481a247e0ef": ["Média ", ["ratio"], " · Pico ", ["count"], "×"],
+  "5b4e99b1b190c8e9": ["Média ", ["ratio"]],
+  "c648d744967a392a": ["Dia de pico · ", ["duration"]],
+  "ff7156770a7dc727": "Paralelismo médio",
+  "f23822e6cc0c307e": "Pico de concorrência",
+  "a9346ae6fb2973e6": "Sessões",
+  "0f80253bfc75844a": "Detalhamento",
+  "797083a9b9bf03c4": [["date"], " · Tempo de trabalho por hora"],
+  "58a21170a83d5445": "Agrupamento do gráfico",
+  "cec2f9982f6e7872": "Por provedor",
+  "4bad7a3be3b21fc2": "Principal / Subagentes",
+  "4a315d8b9d677dcd": "Tempo de trabalho dos agentes por dia",
+  "a02ef5dcf2afd9ed": "Selecione um dia para ver detalhes · Células mais escuras indicam maior tempo acumulado",
+  "0a62fb4f4874c1f0": "Tempo acumulado de agentes",
+  "193b624499f46a2a": "Nenhum trabalho de agente registrado neste período.",
+  "eb936d9ca42833fe": "Proporção agente principal / subagentes",
+  "92241c63abfcb1ed": "Detalhamento do tempo de trabalho dos agentes",
+  "caa670839804bc39": "Tempo de trabalho dos agentes por sessão",
+  "f7792b268ea00b80": ["Mostrar mais ", ["count"], " (restam ", ["remaining"], ")"],
+  "2d97e4345b894457": "Tempo de trabalho dos agentes por período",
+  "a8e582926c060b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " subagente"],
+        "other": [["formatted"], " subagentes"]
+      }
+    ]
+  ],
+  "dc709de2ab0a888b": "Sobre o tempo de trabalho dos agentes",
+  "c6695d2ffb8c2994": [
+    ["share"],
+    " do tempo · ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " subagente"],
+        "other": [["formatted"], " subagentes"]
+      }
+    ]
+  ],
+  "d1ea66774ba963a5": [["share"], " do tempo · Principal ", ["duration"]],
+  "185805f31c7c7a8d": "Tempo total de agentes",
+  "e4606a56bbef601c": "Tempo de trabalho por função",
+  "a4cb5110d7f4db1b": ["Pico ", ["count"], "×"],
+  "e6e47f76ed68616d": "Tempo de trabalho por provedor",
+  "8951fc74cc2eb122": "Sessão",
+  "4a5f8279bfeb98c9": "Paralelo",
+  "cc179544336c9988": "Sessões",
+  "94268bc4ada1d0c5": "Tempo ativo acumulado do agente principal e subagentes em paralelo (excluindo esperas por aprovação ou resposta).",
+  "896b491ce2456c1d": [
+    "Excluído ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " aguardando entrada do usuário."
+  ],
+  "c59bfbec7f2ae85a": "Tempo",
+  "3eb762b4b1a6464e": "Outro",
+  "6a2438a0384b5a69": [["minutes"], "m"],
+  "f7965a1717d1a9a9": [["hours"], "h"],
+  "fbc3e5f6d2c18dcd": [["hours"], "h ", ["minutes"], "m"],
   "c707f825c5ca8116": [["used"], " / ", ["total"], " de VRAM (", ["percent"], "%)"],
   "b643936279294653": [
     [
