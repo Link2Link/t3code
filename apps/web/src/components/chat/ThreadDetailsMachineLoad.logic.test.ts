@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { summarizeHostGpus } from "./ThreadDetailsMachineLoad.logic";
+import { summarizeHostGpus } from "@t3tools/client-runtime/host-storage";
 
 const GiB = 1024 ** 3;
 
