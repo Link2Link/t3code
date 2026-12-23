@@ -1,6 +1,6 @@
 # 个人 fork 约定（Link2Link/t3code）
 
-这是 pingdotgg/t3code 的个人 fork。日常分支是 `personal`，定期合并上游 `main`；本地 `main` 只做上游镜像，不在上面提交。本文件优先于 [AGENTS.md](AGENTS.md) 中与之冲突的内容（例如"每个改动都要覆盖手机端"）。
+这是 pingdotgg/t3code 的个人 fork。日常分支是 `personal`，**只在上游发布新的正式 Release 版本（不带 `-nightly`/`-preview` 后缀的 `vX.Y.Z` tag，例如 `v0.1.18`、`v0.1.19`）时同步合并上游**，不再日常跟进 `upstream/main`；本地 `main` 只做上游镜像，不在上面提交。本文件优先于 [AGENTS.md](AGENTS.md) 中与之冲突的内容（例如"每个改动都要覆盖手机端"）。
 
 ## 手机 App 跟随上游：服务端接口必须保持兼容
 
@@ -18,7 +18,8 @@
 
 ## 同步与发版
 
-- 同步上游：`git sync-upstream`，然后 `vp i && vp run check:changed`。
+- **上游跟踪策略（仅正式 Release）**：只跟踪上游最新的正式 release tag（匹配 `^v[0-9]+\.[0-9]+\.[0-9]+$`，忽略 `-nightly` / `-preview` tag 与未发版的 `upstream/main` 提交）。检查上游更新时，先通过 `git fetch upstream --tags` 检查是否有比当前已合并基线更新的正式 tag；没有新正式版时不合并上游。
+- 同步上游：`git sync-upstream`（自动检出最新正式 release tag 并合入 `personal`），然后 `vp i && vp run check:changed`。
 - 发版：`./scripts/fork-release.sh`（兼容性检查 → 推送 `personal` → 禁用上游 workflow → 触发 [fork-release.yml](.github/workflows/fork-release.yml)）。同一个 Release 里有 linux-x64 的 `t3` CLI 和桌面端（Linux x64 AppImage/deb、Windows x64 安装包，均未签名）。完成后本机 `t3 update`，桌面端在应用内检查更新。
 - 桌面端的更新源在构建时由 `GITHUB_REPOSITORY` 写进安装包。从上游安装包换过来时，先从本 fork 的 Releases 手动装一次，之后才会从这里更新。
 - [cliRelease.ts](packages/shared/src/cliRelease.ts) 的 `CLI_RELEASE_REPOSITORY` 指向本 fork，`t3 update` 和服务端自更新都从这里的 Releases 取包，不要改回上游。
