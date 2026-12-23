@@ -20,7 +20,6 @@ import * as TestClock from "effect/testing/TestClock";
 import * as EventSink from "./EventSink.ts";
 import * as ThreadWorkSummaryQuery from "./ThreadWorkSummaryQuery.ts";
 import {
-  makePersistenceLayers,
   makeProviderThread,
   makeRun,
   makeThread,
@@ -28,6 +27,7 @@ import {
   runEvent,
   threadCreatedEvent,
 } from "../../testkit/PersistenceFixtures.ts";
+import { makePersistenceLayers } from "../../testkit/PersistenceLayers.ts";
 
 const instanceId = ProviderInstanceId.make("claude");
 const driver = ProviderDriverKind.make("claudeAgent");

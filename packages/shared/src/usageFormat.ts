@@ -227,6 +227,15 @@ function dateTimeFormatter(
   return formatter;
 }
 
+// Even en-CA can put the month first, depending on the runtime's locale data.
+export function formatUsageDay(formatter: Intl.DateTimeFormat, at: Date | number): string {
+  const parts = formatter.formatToParts(at);
+  const year = parts.find((part) => part.type === "year")!.value;
+  const month = parts.find((part) => part.type === "month")!.value;
+  const day = parts.find((part) => part.type === "day")!.value;
+  return `${year}-${month}-${day}`;
+}
+
 export function enumerateHourStarts(sinceTime: string, untilTime: string): readonly string[] {
   const starts: string[] = [];
   const start = Date.parse(sinceTime);
@@ -386,8 +395,8 @@ export function formatRelativeHourShort(
     month: "2-digit",
     day: "2-digit",
   });
-  const instantDay = Date.parse(`${dayFormat.format(instant)}T00:00:00Z`);
-  const referenceDay = Date.parse(`${dayFormat.format(reference)}T00:00:00Z`);
+  const instantDay = Date.parse(`${formatUsageDay(dayFormat, instant)}T00:00:00Z`);
+  const referenceDay = Date.parse(`${formatUsageDay(dayFormat, reference)}T00:00:00Z`);
   const calendarDaysAgo = Math.round((referenceDay - instantDay) / (24 * HOUR_MS));
   const hour = formatHourShort(hourStart, timeZone, hour12, locale);
 
@@ -456,7 +465,7 @@ function startOfLocalDayMs(
   const secondGuess = targetWallUtc - (zonedWallClockAsUtcMs(firstGuess, partsFormat) - firstGuess);
   // If local midnight itself was skipped by spring-forward, secondGuess lands on the prior day;
   // firstGuess is already the first existing instant of `day`.
-  return dayFormat.format(new Date(secondGuess)) < day ? firstGuess : secondGuess;
+  return formatUsageDay(dayFormat, new Date(secondGuess)) < day ? firstGuess : secondGuess;
 }
 
 export function currentLocalDateParts(
@@ -469,7 +478,7 @@ export function currentLocalDateParts(
   readonly month: number;
 } {
   const { timeZone, format } = resolveTimeZoneAndDayFormatter(requestedTimeZone);
-  const today = format.format(now);
+  const today = formatUsageDay(format, now);
   const [year = 0, month = 1] = today.split("-").map((part) => Number.parseInt(part, 10));
   return { timeZone, today, year, month: month - 1 };
 }
@@ -554,15 +563,15 @@ export function makeWindow(
   resolution: UsageResolution = "day",
 ): UsageSummaryInput {
   const { timeZone, format } = resolveTimeZoneAndDayFormatter();
-  const untilDay = format.format(now);
+  const untilDay = formatUsageDay(format, now);
   if (resolution === "hour") {
     const untilTimeMs = Math.floor(now.getTime() / 60_000) * 60_000;
     const sinceTimeMs = untilTimeMs - 24 * HOUR_MS;
     const sinceTime = new Date(sinceTimeMs);
     const untilTime = new Date(untilTimeMs);
     return {
-      sinceDay: UsageDay.make(format.format(sinceTime)),
-      untilDay: UsageDay.make(format.format(untilTime)),
+      sinceDay: UsageDay.make(formatUsageDay(format, sinceTime)),
+      untilDay: UsageDay.make(formatUsageDay(format, untilTime)),
       timeZone,
       resolution,
       sinceTime: sinceTime.toISOString(),
