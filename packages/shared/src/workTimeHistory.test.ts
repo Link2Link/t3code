@@ -1,6 +1,8 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import { enumerateHourStarts } from "./usageFormat.ts";
+
 import {
   computeWorkTimeHistory,
   mergeWorkTimeHistories,
@@ -199,6 +201,41 @@ describe("workTimeHistory", () => {
       ["2026-04-18T06:00:00.000Z", 20 * MIN],
       ["2026-04-18T07:00:00.000Z", 30 * MIN],
       ["2026-04-18T08:00:00.000Z", 15 * MIN],
+    ]);
+  });
+
+  it("anchors hourly buckets at a minute-aligned rolling window start so they match the chart axis", () => {
+    const sinceTime = "2026-04-18T00:23:00.000Z";
+    const untilTime = "2026-04-19T00:23:00.000Z";
+    const windowStart = Date.parse(sinceTime);
+    const result = computeWorkTimeHistory({
+      sinceDay: "2026-04-18",
+      untilDay: "2026-04-19",
+      timeZone: "UTC",
+      resolution: "hour",
+      sinceTime,
+      untilTime,
+      nowMs: Date.parse(untilTime),
+      threads: [
+        makeThread({
+          id: "rolling-session",
+          runs: [
+            {
+              id: "r-1",
+              status: "completed",
+              startedAtMs: windowStart + 2 * HOUR + 50 * MIN,
+              completedAtMs: windowStart + 3 * HOUR + 10 * MIN,
+              provider: "claudeAgent",
+            },
+          ],
+        }),
+      ],
+    });
+
+    const axis = enumerateHourStarts(sinceTime, untilTime);
+    expect(result.periods.map((p) => [p.hourStart, p.totalDurationMs])).toEqual([
+      [axis[2], 10 * MIN],
+      [axis[3], 10 * MIN],
     ]);
   });
 

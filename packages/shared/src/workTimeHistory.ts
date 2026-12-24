@@ -187,6 +187,7 @@ function clipInterval(
 function sliceIntervalByPeriod(
   interval: WorkTimeInterval,
   resolution: "day" | "hour",
+  hourOriginMs: number,
   toDay: (ms: number) => string | null,
   dayStartCache: Map<string, number>,
 ): Array<{
@@ -208,7 +209,9 @@ function sliceIntervalByPeriod(
     const day = toDay(cursor);
     if (day === null) break;
     if (resolution === "hour") {
-      const hourStartMs = Math.floor(cursor / HOUR_MS) * HOUR_MS;
+      // Hour buckets start at the window start, like the token usage aggregator, so keys match
+      // `enumerateHourStarts` for minute-aligned rolling windows and half-hour-offset zones.
+      const hourStartMs = hourOriginMs + Math.floor((cursor - hourOriginMs) / HOUR_MS) * HOUR_MS;
       const nextBoundary = hourStartMs + HOUR_MS;
       const endMs = Math.min(interval.endMs, nextBoundary);
       const hourStart = new Date(hourStartMs).toISOString();
@@ -660,6 +663,7 @@ export function computeWorkTimeHistory(input: {
     const slices = sliceIntervalByPeriod(
       { startMs: item.startMs, endMs: item.endMs },
       input.resolution,
+      windowStartMs,
       toDay,
       dayStartCache,
     );
