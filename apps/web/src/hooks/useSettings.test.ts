@@ -1,5 +1,9 @@
-import { DEFAULT_SERVER_SETTINGS, ProviderInstanceId } from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  DEFAULT_CLIENT_SETTINGS,
+  type ClientSettings,
+} from "@t3tools/contracts/settings";
 import { DEFAULT_WEB_CLIENT_SETTINGS } from "~/clientSettingsDefaults";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 

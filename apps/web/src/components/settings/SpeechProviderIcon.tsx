@@ -1,9 +1,7 @@
 import { elevenLabsIcon, openRouterIcon, xaiIcon } from "@t3tools/client-runtime/provider-clients";
-import {
-  CLOUD_SPEECH_LABELS,
-  ProviderDriverKind,
-  type ReadAloudSettings,
-} from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ReadAloudSettings } from "@t3tools/contracts/readAloud";
+import { CLOUD_SPEECH_LABELS } from "@t3tools/contracts/speech";
 import { CpuIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import type { WebCloudSpeechProvider } from "../../speech/voiceConsent";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";

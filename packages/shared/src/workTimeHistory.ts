@@ -1,13 +1,12 @@
 // oxlint-disable effecttsgo/global-date -- pure history bucketing formats record timestamps into viewer time zones via Date/Intl; it never reads wall-clock now
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   isOrchestrationV2WorkActive,
-  type EnvironmentId,
   type OrchestrationV2GetWorkTimeHistoryResult,
   type OrchestrationV2WorkTimeBucket,
   type OrchestrationV2WorkTimePeriodTotals,
   type OrchestrationV2WorkTimeSessionSummary,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 
 import {
   computePeakConcurrency,

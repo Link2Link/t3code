@@ -12,7 +12,7 @@ import {
   DOUBAO_SPEECH_LABEL,
   QWEN_SPEECH_LABEL,
   type CloudSpeechProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import { randomUUID } from "../lib/utils";

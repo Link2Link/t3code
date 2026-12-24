@@ -1,4 +1,5 @@
-import type { EnvironmentId, UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts/usage";
 import {
   buildMonthCalendar,
   calendarHeatLevel,

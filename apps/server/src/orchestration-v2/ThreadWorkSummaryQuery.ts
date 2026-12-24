@@ -1,11 +1,10 @@
-import {
-  EnvironmentId,
-  ThreadId,
-  type OrchestrationV2GetThreadWorkSummaryInput,
-  type OrchestrationV2GetThreadWorkSummaryResult,
-  type OrchestrationV2GetWorkTimeHistoryInput,
-  type OrchestrationV2GetWorkTimeHistoryResult,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2GetThreadWorkSummaryInput,
+  OrchestrationV2GetThreadWorkSummaryResult,
+  OrchestrationV2GetWorkTimeHistoryInput,
+  OrchestrationV2GetWorkTimeHistoryResult,
+} from "@t3tools/contracts/orchestrationV2";
 import {
   computeThreadWorkSummary,
   type ThreadWorkProviderTurnRecord,

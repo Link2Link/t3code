@@ -6,25 +6,31 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it as effectIt } from "@effect/vitest";
 import { expect, vi } from "vite-plus/test";
 import {
-  AuthSessionId,
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
   type AuthEnvironmentScope,
-  CloudSpeechError,
-  DOUBAO_SPEECH_DEFAULT_RESOURCE_ID,
+} from "@t3tools/contracts/auth";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
+import {
   EnvironmentInternalError,
-  QWEN_SPEECH_DEFAULT_REGION,
-  SpeechSynthesisError,
-  EMPTY_SPEECH_SYNTHESIS_CATALOG,
-  type SpeechSynthesisCatalog,
-  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-  SPEECH_SYNTHESIS_MAX_TEXT,
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
-  type EnvironmentSpeechModel,
   EnvironmentVoiceHttpApi,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environmentHttp";
+import {
+  SpeechSynthesisError,
+  EMPTY_SPEECH_SYNTHESIS_CATALOG,
+  SPEECH_SYNTHESIS_MAX_TEXT,
+  type SpeechSynthesisCatalog,
+} from "@t3tools/contracts/readAloud";
+import {
+  CloudSpeechError,
+  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+  type EnvironmentSpeechModel,
+  DOUBAO_SPEECH_DEFAULT_RESOURCE_ID,
+  QWEN_SPEECH_DEFAULT_REGION,
+} from "@t3tools/contracts/speech";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
@@ -640,6 +646,10 @@ effectIt.effect.each([
   {
     error: new SpeechService.SpeechBusyError({ operation: "transcription" }),
     reason: "speech_busy",
+  },
+  {
+    error: new SpeechService.SpeechModelUnmatchedError({ source: "/models/other.gguf" }),
+    reason: "speech_model_unmatched",
   },
 ])("returns a typed client error for $reason instead of HTTP 500", ({ error, reason }) =>
   Effect.gen(function* () {

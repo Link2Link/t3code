@@ -8,18 +8,22 @@ import {
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
+} from "@t3tools/contracts/auth";
+import type { SecretProviderId } from "@t3tools/contracts/secretReference";
+import {
+  isSecretReference,
+  type SettingsSecretValue,
+} from "@t3tools/contracts/settingsSecretValue";
+import {
   CloudSpeechApiKey,
   DOUBAO_SPEECH_DEFAULT_RESOURCE_ID,
   DOUBAO_SPEECH_LABEL,
   DOUBAO_SPEECH_PROVIDER_NAME,
-  isSecretReference,
   type DoubaoSpeechResourceId,
-  type SecretProviderId,
-  type SettingsSecretValue,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useId, useState } from "react";
 

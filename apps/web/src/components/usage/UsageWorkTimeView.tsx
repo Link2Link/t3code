@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { OrchestrationV2GetWorkTimeHistoryInput } from "@t3tools/contracts";
+import type { OrchestrationV2GetWorkTimeHistoryInput } from "@t3tools/contracts/orchestrationV2";
 import { formatCount, formatDayShort, formatPercent } from "@t3tools/shared/usageFormat";
 import type {
   MergedWorkTimeHistory,

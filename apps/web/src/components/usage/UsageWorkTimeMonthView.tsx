@@ -1,4 +1,5 @@
-import type { EnvironmentId, OrchestrationV2GetWorkTimeHistoryInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2GetWorkTimeHistoryInput } from "@t3tools/contracts/orchestrationV2";
 import {
   buildMonthCalendar,
   calendarHeatLevel,

@@ -1,18 +1,17 @@
+import type { ServerSettingsError } from "@t3tools/contracts/settings";
+import { SettingsSecretValue, isSecretReference } from "@t3tools/contracts/settingsSecretValue";
 import {
   CloudSpeechApiKey,
   DOUBAO_SPEECH_DEFAULT_RESOURCE_ID,
   DoubaoSpeechError,
-  SettingsSecretValue,
   SPEECH_STREAM_MAX_CHUNK_BYTES,
-  isSecretReference,
   type DoubaoSpeechConfig,
   type DoubaoSpeechConfigUpdate,
   type DoubaoSpeechResourceId,
-  type ServerSettingsError,
   type SpeechAudioEncoding,
   type SpeechStreamText,
   type SpeechTranscriptionOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";

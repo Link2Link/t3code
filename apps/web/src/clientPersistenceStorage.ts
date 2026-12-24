@@ -1,4 +1,4 @@
-import type { ClientSettings } from "@t3tools/contracts";
+import type { ClientSettings } from "@t3tools/contracts/settings";
 
 import { WebClientSettingsSchema } from "./clientSettingsDefaults";
 import { getLocalStorageItem, setLocalStorageItem } from "./hooks/useLocalStorage";

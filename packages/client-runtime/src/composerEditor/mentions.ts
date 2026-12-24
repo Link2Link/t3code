@@ -1,6 +1,6 @@
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
 import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
-import type { AssistantCitation } from "@t3tools/contracts";
+import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
 import {
   collectComposerContextReferences,
@@ -9,6 +9,7 @@ import {
 import {
   collectComposerInlineTokens,
   composerMathRanges,
+  excludeOverlappingRanges,
   type ComposerInlineToken,
 } from "@t3tools/shared/composerInlineTokens";
 import { markdownMathRanges } from "./markdownMath.ts";
@@ -114,20 +115,17 @@ function collectModelTokens(
     ...inlineTokens,
     ...composerMathRanges(text, markdownMathRanges, undefined, references),
   ];
-  return mentions
-    .filter(
-      (mention) => !taken.some((range) => mention.start < range.end && mention.end > range.start),
-    )
-    .map((mention) => ({ ...mention, type: "model" as const }));
+  return excludeOverlappingRanges(mentions, taken).map((mention) => ({
+    ...mention,
+    type: "model" as const,
+  }));
 }
 
 function withPastedSecretFiles(text: string, tokens: ReadonlyArray<ComposerInlineToken>) {
   const files = pastedSecretReferenceFiles(text);
   if (files.length === 0) return tokens;
   return [
-    ...tokens.filter(
-      (token) => !files.some((file) => token.start < file.end && token.end > file.start),
-    ),
+    ...excludeOverlappingRanges(tokens, files),
     ...files.map((file) => ({
       type: "secret" as const,
       value: file.name,
@@ -182,15 +180,9 @@ export function collectComposerPromptInlineTokens(
     ...citations.map((match) => ({ ...match, type: "citation" as const })),
     ...references.map((match) => ({ ...match, type: "context-reference" as const })),
   ];
-  const merged =
-    links.length === 0
-      ? tokens
-      : [
-          ...tokens.filter(
-            (token) => !links.some((link) => token.start < link.end && token.end > link.start),
-          ),
-          ...links,
-        ].sort((left, right) => left.start - right.start);
+  const merged = [...excludeOverlappingRanges(tokens, links), ...links].sort(
+    (left, right) => left.start - right.start,
+  );
   if (options?.allowSlashCommand === false) return merged;
   const slashCommands = collectSlashCommandTokens(text, [
     ...merged,

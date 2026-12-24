@@ -1,19 +1,18 @@
+import type { ServerSettingsError } from "@t3tools/contracts/settings";
+import { SettingsSecretValue, isSecretReference } from "@t3tools/contracts/settingsSecretValue";
 import {
   CloudSpeechApiKey,
   QWEN_SPEECH_DEFAULT_REGION,
   QwenSpeechError,
-  SettingsSecretValue,
   SPEECH_STREAM_MAX_CHUNK_BYTES,
-  isSecretReference,
   type QwenSpeechConfig,
   type QwenSpeechConfigUpdate,
   type QwenSpeechRegion,
   type QwenSpeechWorkspaceId,
-  type ServerSettingsError,
   type SpeechAudioEncoding,
   type SpeechStreamText,
   type SpeechTranscriptionOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -22,7 +21,9 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import type * as Undici from "undici";
 
 import { loadUndici } from "../outboundHttp.ts";

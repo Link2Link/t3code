@@ -1,16 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationReadScope,
-  type EnvironmentId,
-  type OrchestrationV2GetWorkTimeHistoryInput,
-  type OrchestrationV2GetWorkTimeHistoryResult,
-} from "@t3tools/contracts";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2GetWorkTimeHistoryInput,
+  OrchestrationV2GetWorkTimeHistoryResult,
+} from "@t3tools/contracts/orchestrationV2";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
   mergeWorkTimeHistories,
   type MergedWorkTimeHistory,
 } from "@t3tools/shared/workTimeHistory";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, useLocale, useMessages } from "gt-react";
 import { useState } from "react";
 

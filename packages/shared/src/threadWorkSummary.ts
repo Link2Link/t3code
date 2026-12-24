@@ -1,14 +1,13 @@
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
-  type EnvironmentId,
   type OrchestrationV2GetThreadWorkSummaryResult,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadWorkAgentEntry,
   type OrchestrationV2ThreadWorkAgentOrigin,
   type OrchestrationV2ThreadWorkAgentStatus,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 export interface WorkTimeInterval {

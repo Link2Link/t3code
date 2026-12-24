@@ -1,10 +1,7 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { it } from "@effect/vitest";
-import {
-  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-  QwenSpeechError,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { ServerSettings } from "@t3tools/contracts/settings";
+import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, QwenSpeechError } from "@t3tools/contracts/speech";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -13,13 +10,11 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Scope from "effect/Scope";
-import {
-  FetchHttpClient,
-  HttpRouter,
-  HttpServer,
-  HttpServerRequest,
-  HttpServerResponse,
-} from "effect/http";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import type * as NetAddress from "effect/net/NetAddress";
 import { describe, expect } from "vite-plus/test";
 
