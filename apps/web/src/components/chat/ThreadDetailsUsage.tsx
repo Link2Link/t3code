@@ -270,7 +270,7 @@ export function ThreadDetailsUsage({
                   />
                 </span>
               </CollapsibleTrigger>
-              <CollapsiblePanel>
+              <CollapsiblePanel data-thread-details-usage-limits>
                 <div className="mx-px flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-0.5">
                   {limits.flatMap(({ key, reading }) => {
                     const { weeklyMembers } = reading;

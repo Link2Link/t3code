@@ -40,7 +40,10 @@ function Card({
   automationRows = 0,
   serverOverflowRows = 0,
   issueListRows = 0,
-  workTimeBreakdownRows = 0,
+  expandedRows = 0,
+  expandedAttribute = "data-thread-details-work-time-breakdown",
+  measureDetailsCard = () => {},
+  sharedRows = 0,
 }: {
   threadRef: ScopedThreadRef;
   inline: boolean;
@@ -53,8 +56,12 @@ function Card({
   serverOverflowRows?: number;
   /** Rows of 100px that expanded linked issues add, which density ignores. */
   issueListRows?: number;
-  /** Rows of 100px that an expanded agent time breakdown adds, which density ignores. */
-  workTimeBreakdownRows?: number;
+  /** Rows of 100px that an expanded agent time breakdown or usage limits group adds, which density ignores. */
+  expandedRows?: number;
+  expandedAttribute?: string;
+  measureDetailsCard?: (input: { readonly fullContentHeight: number }) => void;
+  /** Rows of 100px shown at every density. */
+  sharedRows?: number;
 }) {
   return (
     // The web root renders in StrictMode, which re-runs ref callbacks on every mount.
@@ -65,7 +72,7 @@ function Card({
           lane: { padding: 48, minChatWidth: 640 },
           layout: resolveChatCanvasLayout({ container, preview: null }),
           previewKey: null,
-          measureDetailsCard: () => {},
+          measureDetailsCard,
           detailsCardTopInset: 0,
           preferredDetailsCard: placement,
           detailsCardPlacement: inline ? placement : null,
@@ -82,6 +89,7 @@ function Card({
               <p style={{ height: density === "full" ? rows * 100 : 50 }}>
                 Details for {threadRef.threadId}
               </p>
+              {sharedRows > 0 ? <div style={{ height: sharedRows * 100 }} /> : null}
               <button type="button" aria-roledescription="sortable" aria-pressed="false">
                 Grip
               </button>
@@ -97,11 +105,8 @@ function Card({
               {issueListRows > 0 ? (
                 <div data-thread-details-issue-list style={{ height: issueListRows * 100 }} />
               ) : null}
-              {density === "full" && workTimeBreakdownRows > 0 ? (
-                <div
-                  data-thread-details-work-time-breakdown
-                  style={{ height: workTimeBreakdownRows * 100 }}
-                />
+              {density === "full" && expandedRows > 0 ? (
+                <div {...{ [expandedAttribute]: "" }} style={{ height: expandedRows * 100 }} />
               ) : null}
             </>
           )}
@@ -124,18 +129,36 @@ it("reopens after a normal close", async () => {
   await expect.element(page.getByText("Details for thread-b")).toBeVisible();
 });
 
-it("keeps full density when an expanded agent time breakdown overflows the card height", async () => {
+it.each([
+  ["an agent time breakdown", "data-thread-details-work-time-breakdown"],
+  ["a usage limits group", "data-thread-details-usage-limits"],
+])("keeps full density when %s expands past the card height", async (_, expandedAttribute) => {
   using fixture = setup();
-  await using screen = await render(
-    <Card threadRef={threadB} inline fixture={fixture} rows={3} workTimeBreakdownRows={0} />,
-  );
+  const measureDetailsCard = vi.fn<(input: { readonly fullContentHeight: number }) => void>();
+  const props = { threadRef: threadB, inline: true, fixture, rows: 3, measureDetailsCard };
+  await using screen = await render(<Card {...props} />);
   await act(() => useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true));
   const panel = screen.container.querySelector<HTMLElement>('[data-thread-details-panel="inline"]');
   expect(panel?.dataset.density).toBe("full");
 
-  // Expanding the breakdown pushes total DOM height well past the 400px card placement.
-  await screen.rerender(
-    <Card threadRef={threadB} inline fixture={fixture} rows={3} workTimeBreakdownRows={3} />,
+  // Expanding pushes total DOM height well past the 400px card placement.
+  await screen.rerender(<Card {...props} expandedRows={3} expandedAttribute={expandedAttribute} />);
+  await vi.waitFor(() =>
+    expect(measureDetailsCard.mock.lastCall?.[0].fullContentHeight).toBeGreaterThanOrEqual(600),
   );
+  await expect.element(page.getByText("Details for thread-b")).toBeVisible();
+  expect(panel?.dataset.density).toBe("full");
+});
+
+it("returns to full density when content shrinks while compact", async () => {
+  using fixture = setup();
+  const props = { threadRef: threadB, inline: true, fixture, rows: 3 };
+  await using screen = await render(<Card {...props} sharedRows={2} />);
+  await act(() => useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true));
+  const panel = screen.container.querySelector<HTMLElement>('[data-thread-details-panel="inline"]');
+  // 300px of full rows plus 200px shared overflows the 400px placement.
+  await expect.poll(() => panel?.dataset.density).toBe("compact");
+
+  await screen.rerender(<Card {...props} sharedRows={0} />);
   await expect.poll(() => panel?.dataset.density).toBe("full");
 });

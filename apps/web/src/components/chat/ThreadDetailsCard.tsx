@@ -21,6 +21,11 @@ import { observeResize } from "../../lib/observeResize";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 
+const DENSITY_IGNORED_SELECTOR =
+  "[data-thread-relationships-panel], [data-thread-side-chats-panel], [data-thread-details-pr-list], [data-thread-details-issue-list], [data-thread-automations-panel], [data-thread-details-server-overflow], [data-thread-details-repository-overflow], [data-thread-details-task-list], [data-thread-details-work-time-breakdown], [data-thread-details-usage-limits]";
+
+const UNMEASURED_HEIGHTS = { full: 0, compact: 0, essential: 0 };
+
 // Environment and workspace stay visible at compact density so they remain reachable by scrolling
 // without pushing previously compact cards into essential density.
 function compactRetainedWorkspaceHeight(element: HTMLElement) {
@@ -82,10 +87,10 @@ export function ThreadDetailsCard({
   const measurementKey = `${threadRef.environmentId}:${threadRef.threadId}:${preferredPlacement?.width ?? "popup"}:${contentKey}`;
   const [measurements, setMeasurements] = useState({
     key: measurementKey,
-    heights: { full: 0, compact: 0 },
+    heights: UNMEASURED_HEIGHTS,
   });
   const contentHeights =
-    measurements.key === measurementKey ? measurements.heights : { full: 0, compact: 0 };
+    measurements.key === measurementKey ? measurements.heights : UNMEASURED_HEIGHTS;
   const height = placement?.height ?? Math.max(0, (canvas?.container.height ?? 0) - 52);
   const density = resolveThreadDetailsCardDensity(height, contentHeights);
   const measureDetailsCard = canvas?.measureDetailsCard;
@@ -109,26 +114,37 @@ export function ThreadDetailsCard({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver and reports it to the canvas
   useLayoutEffect(() => {
     const element = contentElement;
-    if (!element || density === "essential") return;
+    if (!element) return;
     const measure = () => {
       const frame = element.closest<HTMLElement>("[data-thread-details-card]");
       const next = element.offsetHeight + (frame ? frame.offsetHeight - frame.clientHeight : 0);
-      // PR and issue lists, servers, repositories, tasks, lineage, side chats, automations and agent time breakdowns scroll as they grow.
-      // Counting them toward density would hide the section and workspace controls when the user asks to see more.
-      const lists = element.querySelectorAll<HTMLElement>(
-        "[data-thread-relationships-panel], [data-thread-side-chats-panel], [data-thread-details-pr-list], [data-thread-details-issue-list], [data-thread-automations-panel], [data-thread-details-server-overflow], [data-thread-details-repository-overflow], [data-thread-details-task-list], [data-thread-details-work-time-breakdown]",
-      );
+      // Lists and expanded sections scroll as they grow. Counting them toward density would hide the
+      // section and workspace controls when the user asks to see more. A nested one is already inside
+      // its ancestor's height.
+      const lists = Array.from(
+        element.querySelectorAll<HTMLElement>(DENSITY_IGNORED_SELECTOR),
+      ).filter((list) => !list.parentElement?.closest(DENSITY_IGNORED_SELECTOR));
       const fittingHeight = Math.max(
         0,
         next -
-          Array.from(lists).reduce((sum, list) => sum + list.offsetHeight, 0) -
+          lists.reduce((sum, list) => sum + list.offsetHeight, 0) -
           (density === "compact" ? compactRetainedWorkspaceHeight(element) : 0),
       );
       setMeasurements((current) => {
-        const heights = current.key === measurementKey ? current.heights : { full: 0, compact: 0 };
-        return current.key === measurementKey && heights[density] === fittingHeight
-          ? current
-          : { key: measurementKey, heights: { ...heights, [density]: fittingHeight } };
+        const heights = current.key === measurementKey ? current.heights : UNMEASURED_HEIGHTS;
+        if (current.key === measurementKey && heights[density] === fittingHeight) return current;
+        // Fuller densities are only measured while shown, so their heights go stale once hidden.
+        // When this density's content shrinks, forget them so the card tries them again.
+        const shrank = fittingHeight < heights[density];
+        return {
+          key: measurementKey,
+          heights: {
+            full: shrank && density !== "full" ? 0 : heights.full,
+            compact: shrank && density === "essential" ? 0 : heights.compact,
+            essential: heights.essential,
+            [density]: fittingHeight,
+          },
+        };
       });
       // Only the laid-out DOM knows the full card height, and the canvas keeps preview
       // frames clear of it, so it is reported from this measure effect.

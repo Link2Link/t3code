@@ -188,7 +188,7 @@ const RepositorySection = memo(function RepositorySection(props: {
         </span>
       </SharedTooltipTrigger>
       {expanded ? (
-        <div id={bodyId} className="flex flex-col ps-4">
+        <div id={bodyId} className="flex flex-col ps-4" data-thread-details-repository-overflow>
           {props.showActions ? (
             <GitActionsControl
               target={{ key: props.sectionKey, cwd: props.cwd, name: props.name }}
